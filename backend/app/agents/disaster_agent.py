@@ -3,7 +3,7 @@ from backend.app.schemas.earthquake import Earthquake
 from backend.app.schemas.disaster_assessment import DisasterAssessment
 
 
-def assess_earthquake(earthquake: Earthquake) -> dict:
+def assess_earthquake(earthquake: Earthquake) -> DisasterAssessment:
     """
     Analyse one validated earthquake record
     and return a preliminary assessment.
@@ -40,7 +40,7 @@ def assess_earthquake(earthquake: Earthquake) -> dict:
     )
 
 
-def assess_all_earthquakes(earthquakes: list[Earthquake]) -> list[dict]:
+def assess_all_earthquakes(earthquakes: list[Earthquake],) -> list[DisasterAssessment]:
     """Assess every earthquake record."""
     assessments = []
 
