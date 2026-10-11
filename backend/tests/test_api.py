@@ -21,7 +21,7 @@ def test_health_endpoint():
 def test_earthquake_endpoint(monkeypatch):
     monkeypatch.setattr(
         earthquake_routes,
-        "get_earthquakes",
+        "get_earthquakes_from_database",
         lambda: [],
     )
 
@@ -56,13 +56,30 @@ def test_earthquake_endpoint_handles_service_error(monkeypatch):
 
     monkeypatch.setattr(
         earthquake_routes,
-        "get_earthquakes",
+        "get_earthquakes_from_database",
         simulate_service_error,
     )
-
-    # Return HTTP 500 instead of re-raising the exception in the test.
     test_client = TestClient(app, raise_server_exceptions=False)
-
     response = test_client.get("/api/v1/earthquakes")
-
     assert response.status_code == 500
+
+def test_sync_earthquakes_endpoint(monkeypatch):
+    def fake_sync():
+        return {
+            "fetched_count": 3,
+            "database_affected_rows": 3,
+        }
+
+    monkeypatch.setattr(
+        earthquake_routes,
+        "sync_earthquakes_to_database",
+        fake_sync,
+    )
+
+    response = client.post("/api/v1/earthquakes/sync")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "fetched_count": 3,
+        "database_affected_rows": 3,
+    }

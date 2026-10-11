@@ -3,7 +3,8 @@ from datetime import datetime, timezone
 
 from backend.app.integrations.usgs_client import fetch_earthquakes
 from backend.app.schemas.earthquake import Earthquake
-
+from database.earthquake_reposetry import upsert_earthquakes
+from database.earthquake_reposetry import get_earthquakes as get_stored_earthquakes
 
 def normalize_earthquake(feature: dict) -> Earthquake:
     """Convert one raw USGS GeoJSON feature into our ResQAI format."""
@@ -57,5 +58,63 @@ def get_earthquakes() -> list[Earthquake]:
             earthquakes.append(normalize_earthquake(feature))
         except (ValueError, TypeError, OverflowError):
             continue
+
+    return earthquakes
+def save_earthquakes_to_database(
+    earthquakes: list[Earthquake],
+) -> int:
+    """Save validated earthquake records to MySQL."""
+
+    records = []
+
+    for earthquake in earthquakes:
+        record = earthquake.model_dump()
+
+        for field in ("event_time", "source_updated_at"):
+            value = record[field]
+            if value is not None and value.tzinfo is not None:
+                record[field] = value.astimezone(timezone.utc).replace(
+                    tzinfo=None
+                )
+
+        if record["source_url"] is not None:
+            record["source_url"] = str(record["source_url"])
+
+        records.append(record)
+
+    return upsert_earthquakes(records)
+
+
+
+def sync_earthquakes_to_database() -> dict:
+    """Fetch validated USGS earthquakes and save them to MySQL."""
+
+    earthquakes = get_earthquakes()
+    affected_rows = save_earthquakes_to_database(earthquakes)
+
+    return {
+        "fetched_count": len(earthquakes),
+        "database_affected_rows": affected_rows,
+    }
+
+
+def get_earthquakes_from_database(limit: int = 100) -> list[Earthquake]:
+    """Retrieve stored earthquake records from MySQL."""
+
+    records = get_stored_earthquakes(limit=limit)
+    earthquakes = []
+
+    for record in records:
+        if record.get("event_time") is not None:
+            record["event_time"] = record["event_time"].replace(
+                tzinfo=timezone.utc
+            )
+
+        if record.get("source_updated_at") is not None:
+            record["source_updated_at"] = record[
+                "source_updated_at"
+            ].replace(tzinfo=timezone.utc)
+
+        earthquakes.append(Earthquake.model_validate(record))
 
     return earthquakes
