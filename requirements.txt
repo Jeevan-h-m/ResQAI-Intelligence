@@ -1,1 +1,5 @@
 ortools>=9.10,<10
+fastapi
+uvicorn
+httpx
+mysql-connector-python
