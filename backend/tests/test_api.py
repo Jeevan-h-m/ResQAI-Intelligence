@@ -2,7 +2,7 @@
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
-from backend.app.api import earthquake_routes, disaster_routes
+from backend.app.api import earthquake_routes, disaster_routes, gis_routes
 
 client = TestClient(app)
 
@@ -83,3 +83,21 @@ def test_sync_earthquakes_endpoint(monkeypatch):
         "fetched_count": 3,
         "database_affected_rows": 3,
     }
+
+def test_gis_response_plan_endpoint(monkeypatch):
+    sample_plan = {
+        "status": "success",
+        "routes": [],
+        "allocations": [],
+    }
+
+    monkeypatch.setattr(
+        gis_routes,
+        "build_response_plan",
+        lambda: sample_plan,
+    )
+
+    response = client.get("/api/v1/gis/plan")
+
+    assert response.status_code == 200
+    assert response.json() == sample_plan
