@@ -3,8 +3,8 @@ from datetime import datetime, timezone
 
 from backend.app.integrations.usgs_client import fetch_earthquakes
 from backend.app.schemas.earthquake import Earthquake
-from database.earthquake_reposetry import upsert_earthquakes
-from database.earthquake_reposetry import get_earthquakes as get_stored_earthquakes
+from database.earthquake_repository import upsert_earthquakes
+from database.earthquake_repository import get_earthquakes as get_stored_earthquakes
 
 def normalize_earthquake(feature: dict) -> Earthquake:
     """Convert one raw USGS GeoJSON feature into our ResQAI format."""
