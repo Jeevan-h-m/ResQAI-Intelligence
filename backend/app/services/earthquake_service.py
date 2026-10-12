@@ -98,7 +98,10 @@ def sync_earthquakes_to_database() -> dict:
     }
 
 
-def get_earthquakes_from_database(limit: int = 100) -> list[Earthquake]:
+
+def get_earthquakes_from_database(
+    limit: int = 500
+) -> list[Earthquake]:
     """Retrieve stored earthquake records from MySQL."""
 
     records = get_stored_earthquakes(limit=limit)

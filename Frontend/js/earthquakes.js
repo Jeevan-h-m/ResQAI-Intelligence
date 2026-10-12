@@ -9,138 +9,15 @@ const rowsPerPage = 10;
 let currentInspectedEvent = null;
 
 // Regional Northern India Seismic Telemetry Sequence
-const RegionalSeismicFeed = [
-  {
-    source_event_id: "in2026k901",
-    magnitude: 6.2,
-    place: "34 km North of Uttarkashi, Uttarakhand, India",
-    latitude: 30.726,
-    longitude: 78.443,
-    depth_km: 12.0,
-    depth_category: "Shallow (<70km)",
-    event_time: new Date(Date.now() - 15 * 60000).toISOString(),
-    event_status: "critical",
-    risk_level: "Critical",
-    agency: "IMD / USGS",
-    intensity_mmi: "VIII (Severe)",
-    pga: "0.38g",
-    mechanism: "Thrust Faulting (Himalayan MBT)",
-    nearest_town: "Uttarkashi (34 km)",
-    impact_radius_km: 45,
-    source_url: "https://earthquake.usgs.gov/earthquakes/eventpage/in2026k901"
-  },
-  {
-    source_event_id: "in2026k902",
-    magnitude: 4.7,
-    place: "18 km East of Bhatwari, Uttarakhand, India",
-    latitude: 30.812,
-    longitude: 78.618,
-    depth_km: 10.5,
-    depth_category: "Shallow (<70km)",
-    event_time: new Date(Date.now() - 42 * 60000).toISOString(),
-    event_status: "reviewed",
-    risk_level: "High",
-    agency: "IMD National Centre",
-    intensity_mmi: "VI (Strong)",
-    pga: "0.19g",
-    mechanism: "Compression Strike-Slip",
-    nearest_town: "Bhatwari (18 km)",
-    impact_radius_km: 22,
-    source_url: "https://earthquake.usgs.gov"
-  },
-  {
-    source_event_id: "in2026k903",
-    magnitude: 4.1,
-    place: "22 km South of Dharasu, Uttarakhand, India",
-    latitude: 30.528,
-    longitude: 78.315,
-    depth_km: 14.0,
-    depth_category: "Shallow (<70km)",
-    event_time: new Date(Date.now() - 110 * 60000).toISOString(),
-    event_status: "automatic",
-    risk_level: "Medium",
-    agency: "USGS Telemetry",
-    intensity_mmi: "V (Moderate)",
-    pga: "0.08g",
-    mechanism: "Thrust Faulting",
-    nearest_town: "Dharasu / Chinyalisaur (22 km)",
-    impact_radius_km: 15,
-    source_url: "https://earthquake.usgs.gov"
-  },
-  {
-    source_event_id: "in2026k904",
-    magnitude: 3.8,
-    place: "12 km North-West of Chamoli, Uttarakhand, India",
-    latitude: 30.435,
-    longitude: 79.310,
-    depth_km: 16.2,
-    depth_category: "Shallow (<70km)",
-    event_time: new Date(Date.now() - 210 * 60000).toISOString(),
-    event_status: "reviewed",
-    risk_level: "Low",
-    agency: "Wadia Institute / IMD",
-    intensity_mmi: "IV (Light)",
-    pga: "0.04g",
-    mechanism: "Crustal Tension",
-    nearest_town: "Gopeshwar / Chamoli (12 km)",
-    impact_radius_km: 10,
-    source_url: "https://earthquake.usgs.gov"
-  },
-  {
-    source_event_id: "in2026k905",
-    magnitude: 4.3,
-    place: "28 km North of Pithoragarh, Uttarakhand, India",
-    latitude: 29.824,
-    longitude: 80.218,
-    depth_km: 18.0,
-    depth_category: "Shallow (<70km)",
-    event_time: new Date(Date.now() - 360 * 60000).toISOString(),
-    event_status: "automatic",
-    risk_level: "Medium",
-    agency: "IMD National Centre",
-    intensity_mmi: "V (Moderate)",
-    pga: "0.09g",
-    mechanism: "Thrust Boundary Slip",
-    nearest_town: "Dharchula / Pithoragarh (28 km)",
-    impact_radius_km: 18,
-    source_url: "https://earthquake.usgs.gov"
-  },
-  {
-    source_event_id: "in2026k906",
-    magnitude: 3.4,
-    place: "15 km North-East of Tehri, Uttarakhand, India",
-    latitude: 30.412,
-    longitude: 78.520,
-    depth_km: 11.0,
-    depth_category: "Shallow (<70km)",
-    event_time: new Date(Date.now() - 540 * 60000).toISOString(),
-    event_status: "reviewed",
-    risk_level: "Low",
-    agency: "IMD / NDMA",
-    intensity_mmi: "III (Weak)",
-    pga: "0.02g",
-    mechanism: "Secondary Fault Adjustment",
-    nearest_town: "New Tehri (15 km)",
-    impact_radius_km: 8,
-    source_url: "https://earthquake.usgs.gov"
-  }
-];
 
-document.addEventListener('DOMContentLoaded', () => {
-  initEarthquakesPage();
-});
+
 
 async function initEarthquakesPage() {
   try {
     const data = await ResQAPI.getEarthquakes();
-    let apiList = data.earthquakes || [];
-    
-    // Merge or use regional seismic telemetry feed ensuring the operator sees the full cluster
-    if (apiList.length <= 1) {
-      eqAllData = RegionalSeismicFeed;
-    } else {
-      eqAllData = apiList;
-    }
+
+    // Use only real earthquake records returned by the backend.
+    eqAllData = data.earthquakes;
 
     eqFilteredData = [...eqAllData];
 
@@ -149,15 +26,24 @@ async function initEarthquakesPage() {
     renderEarthquakesTable();
     initInspectorModal();
   } catch (err) {
-    console.error('Error loading earthquakes list:', err);
-    eqAllData = RegionalSeismicFeed;
-    eqFilteredData = [...eqAllData];
+    console.error('Error loading earthquakes from backend:', err);
+
+    // Never substitute demo records when the backend fails.
+    eqAllData = [];
+    eqFilteredData = [];
+
     updateKpiCards();
     setupFilterHandlers();
     renderEarthquakesTable();
     initInspectorModal();
+
+    Toast.show(
+      'Unable to load real earthquake data. Check the backend connection.',
+      'info'
+    );
   }
 }
+
 
 function updateKpiCards() {
   const totalCountEl = document.getElementById('kpi-total-count');

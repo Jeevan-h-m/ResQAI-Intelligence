@@ -35,11 +35,16 @@ async function initWorkstationDashboard() {
     if (dashboardEarthquakes.length > 0) {
       selectEarthquakeAndOpenBrief(dashboardEarthquakes[0].source_event_id);
     }
+
   } catch (err) {
     console.error('Workstation initialization error:', err);
-    Toast.show('Telemetry synced via local fallback archive', 'info');
+    Toast.show(
+      'Unable to load live backend data. Check the API connection.',
+      'info'
+    );
   }
 }
+
 
 // Render Topbar Status
 function renderTopbarStatus(earthquakes, assessments) {
