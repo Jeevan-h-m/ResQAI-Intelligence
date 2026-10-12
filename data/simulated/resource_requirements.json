@@ -1,0 +1,18 @@
+{
+  "resource_requirements": [
+    {
+      "requirement_id": "REQ001",
+      "zone_id": "LOC002",
+      "resource_type": "ambulance",
+      "required_quantity": 2,
+      "priority": 5
+    },
+    {
+      "requirement_id": "REQ002",
+      "zone_id": "LOC003",
+      "resource_type": "ambulance",
+      "required_quantity": 2,
+      "priority": 4
+    }
+  ]
+}
