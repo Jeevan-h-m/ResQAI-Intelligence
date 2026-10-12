@@ -1,0 +1,20 @@
+{
+  "resources": [
+    {
+      "resource_id": "RES001",
+      "resource_type": "ambulance",
+      "location_id": "LOC001",
+      "available_quantity": 3,
+      "status": "available",
+      "unit": "vehicle"
+    },
+    {
+      "resource_id": "RES002",
+      "resource_type": "rescue_team",
+      "location_id": "LOC001",
+      "available_quantity": 2,
+      "status": "available",
+      "unit": "team"
+    }
+  ]
+}
