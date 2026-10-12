@@ -1,0 +1,40 @@
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from backend.app.api.earthquake_routes import router as earthquake_router
+from backend.app.api.disaster_routes import router as disaster_router
+
+app = FastAPI(
+    title="ResQAI Backend",
+    description="Earthquake Disaster Response and Resource Intelligence",
+    version="1.0.0",
+)
+
+# Allow the local frontend development servers to call the API.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:5500",
+        "http://localhost:5500",
+        "http://127.0.0.1:5501",
+        "http://localhost:5501",
+        "http://127.0.0.1:3000",
+        "http://localhost:3000",
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
+)
+
+app.include_router(earthquake_router)
+app.include_router(disaster_router)
+
+
+@app.get("/api/v1/health")
+def health_check():
+    return {
+        "status": "healthy",
+        "project": "ResQAI",
+        "module": "earthquake",
+    }
