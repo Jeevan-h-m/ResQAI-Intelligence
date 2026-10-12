@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResQAI - Leaflet + OpenStreetMap GIS Earthquake Operations Workstation</title>
+  <meta name="description"
+    content="Professional Light Enterprise Leaflet + OpenStreetMap GIS Earthquake Operations Workstation for NDMA, USGS, and EOC controllers.">
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet">
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <!-- Professional Light Enterprise Stylesheets -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+
+<body>
+
+  <div class="workstation-shell">
+    <!-- Top Header Bar (~48px) -->
+    <header class="top-header-bar">
+      <div class="header-brand-group">
+        <div class="brand-badge">
+          <i class="fa-solid fa-activity"></i>
+        </div>
+        <span class="brand-name">ResQAI</span>
+        <span class="brand-sub">OpenStreetMap GIS Operations Workstation</span>
+      </div>
+
+      <!-- Header Center Operational Status -->
+      <div class="header-center-status">
+        <div>Active Events: <strong id="top-active-count">0</strong></div>
+        <div style="width:1px; height:12px; background-color:var(--border-color);"></div>
+        <div>Highest Mag: <strong id="top-highest-mag">0.0 Mw</strong></div>
+        <div style="width:1px; height:12px; background-color:var(--border-color);"></div>
+        <div>Source: <strong style="color:var(--primary-blue);">OpenStreetMap & USGS Telemetry</strong></div>
+      </div>
+
+      <div class="header-right-tools">
+        <div class="utc-clock-badge">
+          <i class="fa-solid fa-clock"></i> <span id="top-clock">UTC Clock...</span>
+        </div>
+
+        <button class="icon-tool-btn" title="Refresh Telemetry" onclick="initWorkstationDashboard()">
+          <i class="fa-solid fa-rotate-right"></i>
+        </button>
+
+        <button class="icon-tool-btn" title="Notifications"
+          onclick="Toast.show('OpenStreetMap & Seismic network online', 'info')">
+          <i class="fa-solid fa-bell"></i>
+        </button>
+
+        <div class="user-badge-group">
+          <div class="user-avatar">ND</div>
+          <div style="display:flex; flex-direction:column;">
+            <span style="font-size:12px; font-weight:600; color:var(--text-primary);">NDMA Operations</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workstation Layout Split -->
+    <div class="workstation-body">
+      <div class="gis-layout-container">
+
+        <!-- 1. LEFT SIDEBAR NAVIGATION (~180px) -->
+        <nav class="left-nav-sidebar">
+          <button class="nav-btn" id="nav-btn-feed" onclick="openDrawerTab('feed', this)">
+            <i class="fa-solid fa-rss"></i> Live Telemetry Feed
+          </button>
+
+          <button class="nav-btn active" id="nav-btn-brief" onclick="openDrawerTab('brief', this)">
+            <i class="fa-solid fa-file-waveform"></i> Incident Brief
+          </button>
+
+          <button class="nav-btn" id="nav-btn-assessment" onclick="openDrawerTab('assessment', this)">
+            <i class="fa-solid fa-brain"></i> AI Assessments
+          </button>
+
+          <button class="nav-btn" id="nav-btn-overview" onclick="openDrawerTab('overview', this)">
+            <i class="fa-solid fa-chart-pie"></i> Overview Metrics
+          </button>
+
+          <a href="earthquakes.html" class="nav-btn">
+            <i class="fa-solid fa-table"></i> Data Explorer
+          </a>
+
+          <a href="settings.html" class="nav-btn" style="margin-top:auto;">
+            <i class="fa-solid fa-sliders"></i> Settings
+          </a>
+        </nav>
+
+        <!-- 2. EXPANDABLE RIGHTWARDS DRAWER PANEL (~360px Minimal Width) -->
+        <div class="expandable-drawer-panel" id="expandable-drawer-panel">
+          <div class="drawer-header">
+            <div class="drawer-title" id="drawer-active-title">
+              <i class="fa-solid fa-file-waveform"></i> Incident Brief
+            </div>
+            <button class="drawer-close-btn" onclick="closeDrawer()" title="Collapse Panel">
+              <i class="fa-solid fa-chevron-left"></i> Collapse
+            </button>
+          </div>
+
+          <div class="drawer-body-content">
+
+            <!-- Pane 1: Live Feed -->
+            <div class="tab-pane" id="pane-feed">
+              <div class="compact-feed-list" id="drawer-live-feed-list">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+
+            <!-- Pane 2: Incident Brief -->
+            <div class="tab-pane active" id="pane-brief">
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+                <span id="drawer-brief-risk" class="risk-badge risk-critical">Critical Risk</span>
+                <span class="mono" style="font-size:12px; color:var(--text-secondary);"
+                  id="drawer-brief-status">Status</span>
+              </div>
+
+              <!-- Brief Operational Summary Text -->
+              <div class="brief-box-card">
+                <div
+                  style="font-size:12px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.02em; margin-bottom:4px;">
+                  <i class="fa-solid fa-newspaper"></i> Operational Situation Summary
+                </div>
+                <div id="drawer-brief-text" style="font-size:13px; line-height:1.55; color:var(--text-primary);">
+                  Select an earthquake marker on the OpenStreetMap canvas to display the operational situation briefing.
+                </div>
+              </div>
+
+              <!-- Event Telemetry Metadata Grid -->
+              <div class="brief-meta-grid-compact">
+                <div class="brief-meta-item">
+                  <div class="lbl">Epicenter</div>
+                  <div class="val" id="drawer-brief-loc"
+                    style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">-</div>
+                </div>
+                <div class="brief-meta-item">
+                  <div class="lbl">Magnitude</div>
+                  <div class="val" id="drawer-brief-mag">-</div>
+                </div>
+                <div class="brief-meta-item">
+                  <div class="lbl">Focal Depth</div>
+                  <div class="val" id="drawer-brief-depth">-</div>
+                </div>
+                <div class="brief-meta-item">
+                  <div class="lbl">Event Time</div>
+                  <div class="val" id="drawer-brief-time"
+                    style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">-</div>
+                </div>
+              </div>
+
+              <!-- Recommended Actions Checklist -->
+              <div style="font-size:12.5px; font-weight:600; color:var(--text-primary); margin-bottom:4px;">
+                <i class="fa-solid fa-shield-halved" style="color:var(--primary-blue);"></i> Recommended Immediate
+                Actions:
+              </div>
+              <div id="drawer-brief-actions" style="display:flex; flex-direction:column; gap:4px;">
+                <!-- Rendered dynamically -->
+              </div>
+
+              <a href="assessment.html" class="btn btn-outline btn-sm"
+                style="margin-top:auto; width:100%; text-align:center;">
+                <i class="fa-solid fa-brain"></i> Full AI Risk Assessment
+              </a>
+            </div>
+
+            <!-- Pane 3: AI Assessments -->
+            <div class="tab-pane" id="pane-assessment">
+              <div id="drawer-ai-assessments-list">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+
+            <!-- Pane 4: Overview Metrics -->
+            <div class="tab-pane" id="pane-overview">
+              <div class="drawer-metric-box">
+                <div style="font-size:12.5px; font-weight:600; color:var(--text-primary); margin-bottom:8px;">
+                  Magnitude Severity Distribution
+                </div>
+
+                <div class="metric-row-dist">
+                  <span>Major (≥6.0 Mw)</span>
+                  <span id="pct-major">1 (25%)</span>
+                </div>
+                <div class="dist-bar-track">
+                  <div class="dist-bar-fill" id="bar-major" style="background:var(--status-danger);"></div>
+                </div>
+
+                <div class="metric-row-dist" style="margin-top:6px;">
+                  <span>Moderate (5.0 - 5.9 Mw)</span>
+                  <span id="pct-mod">2 (45%)</span>
+                </div>
+                <div class="dist-bar-track">
+                  <div class="dist-bar-fill" id="bar-mod" style="background:var(--status-warning);"></div>
+                </div>
+
+                <div class="metric-row-dist" style="margin-top:6px;">
+                  <span>Light (4.0 - 4.9 Mw)</span>
+                  <span id="pct-light">2 (20%)</span>
+                </div>
+                <div class="dist-bar-track">
+                  <div class="dist-bar-fill" id="bar-light" style="background:var(--primary-blue);"></div>
+                </div>
+
+                <div class="metric-row-dist" style="margin-top:6px;">
+                  <span>Minor (&lt;4.0 Mw)</span>
+                  <span id="pct-minor">1 (10%)</span>
+                </div>
+                <div class="dist-bar-track">
+                  <div class="dist-bar-fill" id="bar-minor" style="background:var(--status-success);"></div>
+                </div>
+              </div>
+
+              <div class="drawer-metric-box">
+                <div style="font-size:12px; color:var(--text-secondary);">Average Hypocenter Focal Depth</div>
+                <div
+                  style="font-size:20px; font-weight:700; color:var(--text-primary); font-family:var(--font-mono); margin-top:2px;"
+                  id="metric-depth-val">19.4 km</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 3. PERMANENT OPENSTREETMAP CONTAINER (RIGHT SIDE - Top to Bottom, No Content Below!) -->
+        <div class="permanent-fullmap-container" id="permanent-full-container">
+          <!-- Permanent OpenStreetMap Leaflet Canvas Occupying 100% Height -->
+          <div id="permanent-full-map" style="width:100%; height:100%;"></div>
+
+          <!-- Floating Legend Overlay INSIDE Map Canvas (Bottom Right) -->
+          <div class="map-legend-inside">
+            <span style="font-weight:600; color:var(--text-secondary); margin-right:4px;">OpenStreetMap Legend:</span>
+            <div class="legend-chip"><span class="dot-chip dot-green"></span> &lt;4.0 Minor</div>
+            <div class="legend-chip"><span class="dot-chip dot-yellow"></span> 4.0-4.9 Light</div>
+            <div class="legend-chip"><span class="dot-chip dot-orange"></span> 5.0-5.9 Mod</div>
+            <div class="legend-chip"><span class="dot-chip dot-red"></span> ≥6.0 Major</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Application Modules -->
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+
+</html>

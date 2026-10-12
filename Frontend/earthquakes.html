@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResQAI - Earthquakes Telemetry Explorer</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-activity"></i>
+        </div>
+        <div class="brand-text">
+          <h2>ResQAI</h2>
+          <p>Disaster Intelligence</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-menu">
+        <a href="index.html" class="menu-item">
+          <i class="fa-solid fa-chart-pie"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="earthquakes.html" class="menu-item active">
+          <i class="fa-solid fa-globe"></i>
+          <span>Earthquakes</span>
+        </a>
+        <a href="assessment.html" class="menu-item">
+          <i class="fa-solid fa-brain"></i>
+          <span>AI Assessments</span>
+        </a>
+        <a href="index.html#main-map-viewport" class="menu-item">
+          <i class="fa-solid fa-map-location-dot"></i>
+          <span>Interactive Map</span>
+        </a>
+        <a href="analytics.html" class="menu-item">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Analytics</span>
+        </a>
+        <a href="settings.html" class="menu-item">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="system-badge">
+          <div class="status-indicator"></div>
+          <div class="status-text">
+            <h4>EOC Telemetry Active</h4>
+            <span>USGS / NDMA Network Sync</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Operational Content Area -->
+    <div class="main-content">
+      <header class="top-navbar">
+        <div class="nav-left">
+          <div class="nav-title">
+            <h1>Earthquake Telemetry Explorer</h1>
+          </div>
+          <span style="font-size:12px; padding:3px 10px; border-radius:12px; background:var(--primary-blue-light); color:var(--primary-blue); font-weight:700;">
+            <i class="fa-solid fa-satellite"></i> Real-time Seismological Grid
+          </span>
+        </div>
+
+        <div class="nav-right">
+          <div class="time-display">
+            <i class="fa-solid fa-clock"></i>
+            <span id="top-clock">UTC Clock...</span>
+          </div>
+
+          <button class="nav-action-btn" title="Refresh Telemetry" onclick="initEarthquakesPage()">
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+
+          <div class="user-nav-profile">
+            <div class="user-avatar-badge">ND</div>
+            <div class="user-info-text">
+              <span>NDMA Operations</span>
+              <small>Duty Controller</small>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-wrapper">
+        
+        <!-- Top Executive KPI Summary Row -->
+        <div class="kpi-metrics-grid">
+          
+          <div class="kpi-card">
+            <div class="kpi-icon-box kpi-icon-info">
+              <i class="fa-solid fa-earth-asia"></i>
+            </div>
+            <div class="kpi-info">
+              <span class="kpi-label">Monitored Quakes</span>
+              <span class="kpi-val" id="kpi-total-count">6</span>
+              <span class="kpi-sub">Active Indian Seismic Cluster</span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-icon-box kpi-icon-critical">
+              <i class="fa-solid fa-wave-square"></i>
+            </div>
+            <div class="kpi-info">
+              <span class="kpi-label">Peak Magnitude</span>
+              <span class="kpi-val" style="color:var(--status-danger);" id="kpi-max-mag">6.2 Mw</span>
+              <span class="kpi-sub">Critical / Uttarkashi Mainshock</span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-icon-box kpi-icon-warning">
+              <i class="fa-solid fa-arrows-down-to-line"></i>
+            </div>
+            <div class="kpi-info">
+              <span class="kpi-label">Shallow Events (<30km)</span>
+              <span class="kpi-val" style="color:var(--status-warning);" id="kpi-shallow-count">5</span>
+              <span class="kpi-sub">High Surface Shaking Potential</span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-icon-box kpi-icon-success">
+              <i class="fa-solid fa-tower-broadcast"></i>
+            </div>
+            <div class="kpi-info">
+              <span class="kpi-label">Telemetry Grid Status</span>
+              <span class="kpi-val" style="color:var(--status-success);" id="kpi-network-status">48/48 Online</span>
+              <span class="kpi-sub">IMD / USGS / Wadia Synchronized</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Filter & Search Toolbar -->
+        <div class="filter-toolbar">
+          
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="table-search-input" class="search-input" placeholder="Search by location, district, event ID, or agency (e.g. Uttarkashi, IMD, Bhatwari)...">
+          </div>
+
+          <!-- Quick Magnitude Chips -->
+          <div class="chip-btn-group">
+            <button class="chip-btn active" data-mag-filter="all">All Mags</button>
+            <button class="chip-btn" data-mag-filter="mag6">
+              <i class="fa-solid fa-fire" style="color:var(--status-danger);"></i> Mag ≥ 6.0
+            </button>
+            <button class="chip-btn" data-mag-filter="mag5">Mag 5.0 - 5.9</button>
+            <button class="chip-btn" data-mag-filter="mag4">Mag 4.0 - 4.9</button>
+            <button class="chip-btn" data-mag-filter="mag3">Mag < 4.0</button>
+          </div>
+
+          <select id="filter-date" class="select-input">
+            <option value="all">All Dates</option>
+            <option value="24h">Last 24 Hours</option>
+            <option value="7d">Last 7 Days</option>
+          </select>
+
+          <select id="filter-status" class="select-input">
+            <option value="all">All Statuses</option>
+            <option value="critical">Critical (Red)</option>
+            <option value="reviewed">Reviewed (Green)</option>
+            <option value="automatic">Automatic (Blue)</option>
+          </select>
+
+          <!-- Hidden sync input for magnitude -->
+          <select id="filter-magnitude" style="display:none;">
+            <option value="all">All</option>
+            <option value="mag6">mag6</option>
+            <option value="mag5">mag5</option>
+            <option value="mag4">mag4</option>
+            <option value="mag3">mag3</option>
+          </select>
+
+          <div style="margin-left:auto; display:flex; align-items:center; gap:10px;">
+            <div style="font-size:12px; color:var(--text-secondary);" id="table-record-count">
+              Loading telemetry events...
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="exportTableCSV()" title="Export CSV Data">
+              <i class="fa-solid fa-file-csv"></i> Export CSV
+            </button>
+          </div>
+
+        </div>
+
+        <!-- Enterprise Data Table -->
+        <div class="data-table-container">
+          <table class="enterprise-table">
+            <thead>
+              <tr>
+                <th style="width:140px;">Magnitude</th>
+                <th>Epicenter & Location</th>
+                <th style="width:130px;">Hypocenter Depth</th>
+                <th style="width:170px;">Event Time (UTC)</th>
+                <th style="width:130px;">Source / Status</th>
+                <th style="width:100px;">Shake Intensity</th>
+                <th style="width:160px; text-align:right; padding-right:16px;">Tactical Actions</th>
+              </tr>
+            </thead>
+            <tbody id="earthquakes-table-body">
+              <!-- Rendered via js/earthquakes.js -->
+            </tbody>
+          </table>
+
+          <div class="pagination-wrapper">
+            <span id="table-page-info">Page 1 of 1</span>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-outline btn-sm" onclick="prevPage()"><i class="fa-solid fa-chevron-left"></i> Previous</button>
+              <button class="btn btn-outline btn-sm" onclick="nextPage()">Next <i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/earthquakes.js"></script>
+</body>
+</html>
