@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResQAI - Resource Intelligence & Emergency Operations</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-badge">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div class="brand-info">
+          <h2>ResQAI</h2>
+          <p>Disaster Intelligence</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="index.html" class="nav-item">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="earthquakes.html" class="nav-item">
+          <i class="fa-solid fa-earth-americas"></i>
+          <span>Earthquakes</span>
+        </a>
+        <a href="assessments.html" class="nav-item">
+          <i class="fa-solid fa-brain"></i>
+          <span>AI Assessment</span>
+        </a>
+        <a href="map.html" class="nav-item">
+          <i class="fa-solid fa-map-location-dot"></i>
+          <span>Map</span>
+        </a>
+        <a href="resources.html" class="nav-item active">
+          <i class="fa-solid fa-boxes-stacked"></i>
+          <span>Resources</span>
+        </a>
+        <a href="settings.html" class="nav-item">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="system-status-box">
+          <div class="status-dot"></div>
+          <div class="status-info">
+            <p id="system-status-text">Agents Operational</p>
+            <span>v1.4 Multi-Agent AI</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="top-navbar">
+        <div class="top-left">
+          <button class="mobile-nav-toggle" id="mobile-toggle">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="page-title-group">
+            <h1>Resource Intelligence & Logistics</h1>
+            <div class="page-breadcrumb">
+              <span>Platform</span> / <span style="color:var(--text-main);">Emergency Allocations</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-right">
+          <div class="live-time-badge">
+            <i class="fa-solid fa-clock"></i>
+            <span id="live-clock">Loading UTC time...</span>
+          </div>
+
+          <button class="top-icon-btn" title="Logistics Alert" onclick="Toast.show('All medical hubs stocked', 'success')">
+            <i class="fa-solid fa-bell"></i>
+          </button>
+
+          <div class="user-profile">
+            <div class="avatar">ND</div>
+            <div class="user-meta">
+              <span class="user-name">NDMA Commander</span>
+              <span class="user-role">Crisis Intelligence</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-body page-fade-in">
+        
+        <!-- Emergency Contacts Quick Grid -->
+        <section style="margin-bottom: 28px;">
+          <h2 class="section-title" style="margin-bottom: 16px;"><i class="fa-solid fa-phone-volume"></i> Emergency Hotlines</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">National Disaster Response</div>
+                <div class="stat-value" style="font-size:1.3rem; color:var(--status-danger);">112 / 1078</div>
+                <div class="stat-subtext">24x7 Toll Free Control Room</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">Medical Ambulance Services</div>
+                <div class="stat-value" style="font-size:1.3rem; color:var(--status-success);">102 / 108</div>
+                <div class="stat-subtext">Immediate Air/Road Triage</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">Fire & Search Operations</div>
+                <div class="stat-value" style="font-size:1.3rem; color:var(--accent-blue);">101</div>
+                <div class="stat-subtext">Urban Heavy Rescue</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Main Content 2 Column: Hospitals & Relief Hubs -->
+        <div class="dashboard-grid">
+          
+          <div class="dashboard-column">
+            <div class="section-header">
+              <h2 class="section-title"><i class="fa-solid fa-hospital"></i> Hospital ICU & Trauma Capacity</h2>
+            </div>
+            <div class="earthquake-list-container" id="hospitals-list">
+              <!-- Rendered via js/resources.js -->
+            </div>
+          </div>
+
+          <div class="dashboard-column">
+            <div class="section-header">
+              <h2 class="section-title"><i class="fa-solid fa-boxes-stacked"></i> Relief Centers & Field Logistics</h2>
+            </div>
+            <div class="earthquake-list-container" id="relief-centers-list">
+              <!-- Rendered via js/resources.js -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- AI Protocol Generator Box -->
+        <section class="map-section-box" style="margin-top: 24px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <h3 style="font-size: 1.1rem; color: #fff;"><i class="fa-solid fa-robot" style="color:var(--accent-blue)"></i> ResQAI Safety Guidelines Generator</h3>
+              <p style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">Generate automated disaster checklists for rescue field personnel.</p>
+            </div>
+            <button class="btn btn-primary" onclick="generateDisasterChecklist()">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Generate AI Safety Protocol
+            </button>
+          </div>
+          <div id="ai-checklist-output"></div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/resources.js"></script>
+</body>
+</html>
