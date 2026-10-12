@@ -22,7 +22,15 @@ function initMapComponent(containerId, earthquakes = []) {
   let centerLng = 78.9629;
   let zoom = 5;
 
-  if (earthquakes.length > 0 && earthquakes[0].latitude && earthquakes[0].longitude) {
+  if (
+  earthquakes.length > 0 &&
+  Number.isFinite(Number(earthquakes[0].latitude)) &&
+  Number.isFinite(Number(earthquakes[0].longitude)) &&
+  earthquakes[0].latitude !== null &&
+  earthquakes[0].longitude !== null &&
+  earthquakes[0].latitude !== '' &&
+  earthquakes[0].longitude !== ''
+) {
     centerLat = earthquakes[0].latitude;
     centerLng = earthquakes[0].longitude;
     zoom = 6;
@@ -61,7 +69,15 @@ function renderEarthquakeSymbolMarkers(earthquakes) {
   mapMarkerDict = {};
 
   earthquakes.forEach(eq => {
-    if (eq.latitude && eq.longitude && eq.source_event_id) {
+    if (
+  eq.latitude !== null &&
+  eq.latitude !== '' &&
+  eq.longitude !== null &&
+  eq.longitude !== '' &&
+  Number.isFinite(Number(eq.latitude)) &&
+  Number.isFinite(Number(eq.longitude)) &&
+  eq.source_event_id
+) {
       const mag = parseFloat(eq.magnitude) || 0;
 
       // Symbols with Clear Meanings
