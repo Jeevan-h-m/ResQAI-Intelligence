@@ -1,0 +1,62 @@
+{
+  "nodes": [
+    {
+      "node_id": "NODE001",
+      "latitude": 12.9716,
+      "longitude": 77.5946
+    },
+    {
+      "node_id": "NODE002",
+      "latitude": 12.975,
+      "longitude": 77.6
+    },
+    {
+      "node_id": "NODE003",
+      "latitude": 12.98,
+      "longitude": 77.595
+    },
+    {
+      "node_id": "NODE004",
+      "latitude": 12.985,
+      "longitude": 77.605
+    }
+  ],
+  "roads": [
+    {
+      "road_id": "ROAD001",
+      "from_node": "NODE001",
+      "to_node": "NODE002",
+      "distance_km": 2.0,
+      "travel_time_min": 5.0,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "ROAD002",
+      "from_node": "NODE002",
+      "to_node": "NODE003",
+      "distance_km": 3.0,
+      "travel_time_min": 7.0,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "ROAD003",
+      "from_node": "NODE001",
+      "to_node": "NODE003",
+      "distance_km": 4.0,
+      "travel_time_min": 9.0,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "ROAD004",
+      "from_node": "NODE003",
+      "to_node": "NODE004",
+      "distance_km": 2.0,
+      "travel_time_min": 5.0,
+      "status": "blocked",
+      "is_bidirectional": true
+    }
+  ]
+}
