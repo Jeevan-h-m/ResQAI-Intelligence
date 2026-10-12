@@ -1,0 +1,40 @@
+{
+  "locations": [
+    {
+      "location_id": "LOC001",
+      "name": "Ambulance Station A",
+      "location_type": "resource_station",
+      "node_id": "NODE001",
+      "latitude": 12.9716,
+      "longitude": 77.5946,
+      "status": "operational"
+    },
+    {
+      "location_id": "LOC002",
+      "name": "Disaster Zone A",
+      "location_type": "disaster_zone",
+      "node_id": "NODE003",
+      "latitude": 12.98,
+      "longitude": 77.595,
+      "status": "operational"
+    },
+    {
+      "location_id": "LOC003",
+      "name": "Disaster Zone B",
+      "location_type": "disaster_zone",
+      "node_id": "NODE004",
+      "latitude": 12.985,
+      "longitude": 77.605,
+      "status": "operational"
+    },
+    {
+      "location_id": "LOC004",
+      "name": "Hospital A",
+      "location_type": "hospital",
+      "node_id": "NODE002",
+      "latitude": 12.975,
+      "longitude": 77.6,
+      "status": "operational"
+    }
+  ]
+}

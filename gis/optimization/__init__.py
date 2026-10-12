@@ -1,0 +1,1 @@
+"""ResQAI resource allocation module."""
