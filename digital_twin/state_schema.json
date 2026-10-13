@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "twin_id": "RESQAI-TWIN-001",
+  "description": "Digital Twin state for disaster response and resource coordination",
+
+  "metadata": {
+    "created_at": null,
+    "last_updated_at": null,
+    "data_mode": "mixed"
+  },
+
+  "disaster_events": [
+    {
+      "event_id": "string",
+      "event_type": "string",
+      "latitude": "number",
+      "longitude": "number",
+      "magnitude": "number",
+      "event_time": "datetime",
+      "source": "string",
+      "status": "string"
+    }
+  ],
+
+  "road_network": {
+    "nodes": [
+      {
+        "node_id": "string",
+        "latitude": "number",
+        "longitude": "number"
+      }
+    ],
+    "roads": [
+      {
+        "road_id": "string",
+        "from_node": "string",
+        "to_node": "string",
+        "distance_km": "number",
+        "travel_time_min": "number",
+        "status": "string",
+        "is_bidirectional": "boolean",
+        "last_updated_at": "datetime"
+      }
+    ]
+  },
+
+  "locations": [
+    {
+      "location_id": "string",
+      "name": "string",
+      "location_type": "string",
+      "node_id": "string",
+      "latitude": "number",
+      "longitude": "number",
+      "status": "string"
+    }
+  ],
+
+  "resources": [
+    {
+      "resource_id": "string",
+      "resource_type": "string",
+      "location_id": "string",
+      "available_quantity": "integer",
+      "status": "string",
+      "unit": "string",
+      "last_updated_at": "datetime"
+    }
+  ],
+
+  "resource_requirements": [
+    {
+      "requirement_id": "string",
+      "zone_id": "string",
+      "resource_type": "string",
+      "required_quantity": "integer",
+      "priority": "integer",
+      "status": "string"
+    }
+  ]
+}

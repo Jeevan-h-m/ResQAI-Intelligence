@@ -1,8 +1,25 @@
-.venv/
-venv/
+# Python bytecode
 __pycache__/
 *.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
+
+# Local development files
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python tooling
 .pytest_cache/
+*.egg-info/
