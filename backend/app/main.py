@@ -31,6 +31,8 @@ app.add_middleware(
 
 app.include_router(earthquake_router)
 app.include_router(disaster_router)
+app.include_router(gis_router)
+app.include_router(digital_twin_router)
 
 
 @app.get("/api/v1/health")
