@@ -1,4 +1,4 @@
-from database.earthquake_reposetry import (
+from database.earthquake_repository import (
     upsert_earthquakes,
     get_earthquakes,
 )

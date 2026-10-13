@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResQAI - AI Disaster Assessments</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-badge">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div class="brand-info">
+          <h2>ResQAI</h2>
+          <p>Disaster Intelligence</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="index.html" class="nav-item">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="earthquakes.html" class="nav-item">
+          <i class="fa-solid fa-earth-americas"></i>
+          <span>Earthquakes</span>
+        </a>
+        <a href="assessments.html" class="nav-item active">
+          <i class="fa-solid fa-brain"></i>
+          <span>AI Assessment</span>
+        </a>
+        <a href="map.html" class="nav-item">
+          <i class="fa-solid fa-map-location-dot"></i>
+          <span>Map</span>
+        </a>
+        <a href="resources.html" class="nav-item">
+          <i class="fa-solid fa-boxes-stacked"></i>
+          <span>Resources</span>
+        </a>
+        <a href="settings.html" class="nav-item">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="system-status-box">
+          <div class="status-dot"></div>
+          <div class="status-info">
+            <p id="system-status-text">Agents Operational</p>
+            <span>v1.4 Multi-Agent AI</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+      <header class="top-navbar">
+        <div class="top-left">
+          <button class="mobile-nav-toggle" id="mobile-toggle">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="page-title-group">
+            <h1>AI Disaster Assessments & Risk Intelligence</h1>
+            <div class="page-breadcrumb">
+              <span>Platform</span> / <span style="color:var(--text-main);">Multi-Agent AI Evaluations</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-right">
+          <div class="live-time-badge">
+            <i class="fa-solid fa-clock"></i>
+            <span id="live-clock">Loading UTC time...</span>
+          </div>
+
+          <button class="top-icon-btn" title="Alert Notifications" onclick="Toast.show('AI Agent network active', 'info')">
+            <i class="fa-solid fa-bell"></i>
+          </button>
+
+          <div class="user-profile">
+            <div class="avatar">ND</div>
+            <div class="user-meta">
+              <span class="user-name">NDMA Commander</span>
+              <span class="user-role">Crisis Intelligence</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="content-body page-fade-in">
+        
+        <div class="section-header" style="margin-bottom: 24px;">
+          <div>
+            <h2 class="section-title"><i class="fa-solid fa-microchip"></i> Multi-Agent Disaster Intelligence Reports</h2>
+            <p style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">
+              Real-time evaluations processed by ResQAI Seismic Agent, Resource Allocator, and Vulnerability Assessor.
+            </p>
+          </div>
+          <button class="btn btn-outline" onclick="initAssessmentsPage()">
+            <i class="fa-solid fa-rotate-right"></i> Refresh Intelligence
+          </button>
+        </div>
+
+        <!-- AI Assessment Cards List Container -->
+        <div id="assessments-page-list">
+          <!-- Rendered dynamically by js/assessments.js -->
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/assessments.js"></script>
+</body>
+</html>
