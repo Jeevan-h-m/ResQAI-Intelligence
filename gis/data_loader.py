@@ -10,7 +10,7 @@ from gis.routing.graph import RoadEdge, RoadNetwork, RoadNode
 
 def _read_json(path: str | Path) -> dict[str, Any]:
     file_path = Path(path)
-    with file_path.open("r", encoding="utf-8") as file:
+    with file_path.open("r", encoding="utf-8-sig") as file:
         data = json.load(file)
     if not isinstance(data, dict):
         raise ValueError(f"{file_path} must contain a JSON object")
