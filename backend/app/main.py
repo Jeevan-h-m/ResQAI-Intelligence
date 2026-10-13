@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.api.earthquake_routes import router as earthquake_router
 from backend.app.api.disaster_routes import router as disaster_router
+from backend.app.api.gis_routes import router as gis_router
 from backend.app.api.digital_twin_routes import router as digital_twin_router
 
 app = FastAPI(
@@ -30,7 +31,6 @@ app.add_middleware(
 
 app.include_router(earthquake_router)
 app.include_router(disaster_router)
-app.include_router(digital_twin_router)
 
 
 @app.get("/api/v1/health")

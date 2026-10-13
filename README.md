@@ -1,30 +1,49 @@
-# ResQAI GIS Routing & Resource Optimization Starter
+# ResQAI: AI-Driven Disaster Response and Resource Intelligence
 
-This package is the first structured implementation for the GIS/Routing + Optimization workstream.
+ResQAI is a disaster-response decision-support platform designed to support
+emergency coordination, resource allocation, and route planning using
+geospatial intelligence and AI.
 
-## Run routing demo
-From the repository root:
-```bash
-python -m gis.routing.demo
-```
+## Project Modules
 
-## Run tests
-```bash
-python -m unittest discover -s tests -v
-```
+### 1. GIS Routing and Resource Optimization
+**Owner:** Jeevan
 
-## Install optimization dependency
-```bash
-python -m pip install -r requirements.txt
-```
+- A* pathfinding for route planning.
+- Road-closure-aware routing.
+- Travel-time-based route selection.
+- Resource allocation using Google OR-Tools.
+- Integration with simulated road and resource datasets.
 
-## Scope boundary
-This starter uses illustrative sample data. It does not claim to use real roads, live traffic, real-time disaster feeds, or production-grade dispatch logic. Replace sample data only after agreeing interfaces and schemas with the data/backend team.
+### 2. Data Ingestion and Digital Twin
+**Owner:** Manoj
 
-## Team integration
-- Manoj: data ingestion, database, Digital Twin/current operational state
-- Jeevan: GIS graph, A* routing, road closure handling, resource optimization
-- Lankesh: backend/API and agents
-- Praveen: frontend and map visualization
+- Disaster and environmental data ingestion.
+- Database integration.
+- Digital Twin and operational-state management.
 
-Keep routing independent of FastAPI and expose it through `RoutingService`.
+### 3. Backend and APIs
+**Owner:** Lankesh
+
+- FastAPI backend.
+- API development and data validation.
+- Earthquake data integration.
+- Backend services for disaster-response coordination.
+
+### 4. Frontend and Map Visualization
+**Owner:** Praveen
+
+- User interface.
+- Interactive maps using Leaflet.
+- Visualization of disaster locations and response resources.
+
+## Repository Structure
+
+```text
+ResQAI-Intelligence/
+├── data/             # Shared datasets
+├── gis/              # GIS routing and resource optimization
+├── tests/            # Project tests
+├── .gitignore
+├── requirements.txt  # Python dependencies
+└── README.md         # Project overview
