@@ -1,3 +1,4 @@
+
 """Connect ResQAI simulated datasets, A* routing, and OR-Tools allocation."""
 from __future__ import annotations
 
@@ -5,18 +6,84 @@ from pathlib import Path
 from typing import Any
 
 from gis.data_loader import (
-    load_locations, load_resource_requirements, load_resources, load_road_network,
+    load_locations,
+    load_resource_requirements,
+    load_resources,
+    load_road_network,
 )
-from gis.routing.routing_service import RoutingService
 from gis.optimization.allocator import allocate_resources
+from gis.routing.graph import RoadEdge, RoadNetwork, RoadNode
+from gis.routing.routing_service import RoutingService
 
 
-def build_response_plan(data_dir: str | Path = "data/simulated") -> dict[str, Any]:
-    data_dir = Path(data_dir)
-    network = load_road_network(data_dir / "road_network.json")
-    locations = load_locations(data_dir / "locations.json")
-    raw_resources = load_resources(data_dir / "resources.json")
-    raw_demands = load_resource_requirements(data_dir / "resource_requirements.json")
+def build_response_plan(
+    data_dir: str | Path = "data/simulated",
+    unified_payload: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    if unified_payload is None:
+        data_dir = Path(data_dir)
+        network = load_road_network(data_dir / "road_network.json")
+        locations = load_locations(data_dir / "locations.json")
+        raw_resources = load_resources(data_dir / "resources.json")
+        raw_demands = load_resource_requirements(
+            data_dir / "resource_requirements.json"
+        )
+    else:
+        if not isinstance(unified_payload, dict):
+            raise ValueError("Payload must be a JSON object")
+
+        road_data = unified_payload.get("road_network")
+        locations = unified_payload.get("locations")
+        raw_resources = unified_payload.get("resources")
+        raw_demands = unified_payload.get("resource_requirements")
+
+        if not isinstance(road_data, dict):
+            raise ValueError("'road_network' must be an object")
+
+        nodes = road_data.get("nodes")
+        roads = road_data.get("roads")
+
+        if not isinstance(nodes, list) or not isinstance(roads, list):
+            raise ValueError(
+                "'road_network' must contain 'nodes' and 'roads' lists"
+            )
+        if not isinstance(locations, list):
+            raise ValueError("'locations' must be a list")
+        if not isinstance(raw_resources, list):
+            raise ValueError("'resources' must be a list")
+        if not isinstance(raw_demands, list):
+            raise ValueError("'resource_requirements' must be a list")
+
+        network = RoadNetwork()
+
+        for row in nodes:
+            network.add_node(
+                RoadNode(
+                    node_id=str(row["node_id"]),
+                    latitude=float(row["latitude"]),
+                    longitude=float(row["longitude"]),
+                )
+            )
+
+        for row in roads:
+            status = str(row.get("status", "open")).lower()
+            if status not in {"open", "blocked"}:
+                raise ValueError(f"Unknown road status: {status}")
+
+            network.add_edge(
+                RoadEdge(
+                    from_node=str(row["from_node"]),
+                    to_node=str(row["to_node"]),
+                    distance_km=float(row["distance_km"]),
+                    travel_time_min=float(row["travel_time_min"]),
+                    blocked=status == "blocked",
+                    road_id=str(row["road_id"]),
+                    is_bidirectional=bool(
+                        row.get("is_bidirectional", True)
+                    ),
+                )
+            )
+
 
     locations_by_id = {row["location_id"]: row for row in locations}
     router = RoutingService(network)
