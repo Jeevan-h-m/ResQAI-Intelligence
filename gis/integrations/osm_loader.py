@@ -1,0 +1,107 @@
+"""OpenStreetMap integration for the ResQAI road network."""
+
+from __future__ import annotations
+
+import os
+from typing import Optional
+
+import osmnx as ox
+
+from gis.routing.graph import RoadEdge, RoadNetwork, RoadNode
+
+
+def load_osm_road_network(
+    latitude: float,
+    longitude: float,
+    radius_m: int = 2000,
+    network_type: str = "drive",
+    fallback_speed_kmh: float = 30.0,
+    cache_dir: Optional[str] = "data/osm_cache",
+) -> RoadNetwork:
+    """
+    Download an OSM road network and convert it into ResQAI's RoadNetwork.
+
+    Args:
+        latitude: Centre latitude.
+        longitude: Centre longitude.
+        radius_m: Download radius in metres.
+        network_type: OSMnx network type, normally 'drive'.
+        fallback_speed_kmh: Used when speed data is unavailable.
+        cache_dir: Directory for OSMnx cache; None disables cache.
+
+    Returns:
+        A ResQAI RoadNetwork instance.
+    """
+
+    if not (-90 <= latitude <= 90):
+        raise ValueError("Invalid latitude")
+
+    if not (-180 <= longitude <= 180):
+        raise ValueError("Invalid longitude")
+
+    if radius_m <= 0:
+        raise ValueError("radius_m must be positive")
+
+    if fallback_speed_kmh <= 0:
+        raise ValueError("fallback_speed_kmh must be positive")
+
+    if cache_dir:
+        os.makedirs(cache_dir, exist_ok=True)
+        ox.settings.use_cache = True
+        ox.settings.cache_folder = cache_dir
+
+    # Download the road network around the selected coordinates.
+    graph = ox.graph_from_point(
+        (latitude, longitude),
+        dist=radius_m,
+        network_type=network_type,
+        simplify=True,
+    )
+
+    # Calculate edge lengths and estimated travel times.
+    graph = ox.add_edge_speeds(
+        graph,
+        fallback=fallback_speed_kmh,
+    )
+    graph = ox.add_edge_travel_times(graph)
+
+    road_network = RoadNetwork()
+
+    # Convert OSM nodes into ResQAI RoadNode objects.
+    for node_id, data in graph.nodes(data=True):
+        road_network.add_node(
+            RoadNode(
+                node_id=str(node_id),
+                latitude=float(data["y"]),
+                longitude=float(data["x"]),
+                name=str(data.get("name", "")) or None,
+            )
+        )
+
+    # Convert OSM edges into ResQAI RoadEdge objects.
+    for from_node, to_node, key, data in graph.edges(keys=True, data=True):
+        # Ignore self-loop edges because RoadNetwork does not support them.
+        if from_node == to_node:
+            continue
+        distance_m = float(data.get("length", 0.0))
+        travel_time_seconds = float(data.get("travel_time", 0.0))
+
+        distance_km = distance_m / 1000.0
+        travel_time_min = travel_time_seconds / 60.0
+
+        road_id = str(data.get("osmid", f"{from_node}-{to_node}-{key}"))
+
+        road_network.add_edge(
+            RoadEdge(
+                from_node=str(from_node),
+                to_node=str(to_node),
+                distance_km=distance_km,
+                travel_time_min=travel_time_min,
+                blocked=False,
+                road_id=road_id,
+                is_bidirectional=False,
+            )
+        )
+
+    return road_network
+

@@ -11,11 +11,12 @@ from gis.data_loader import (
     load_resources,
     load_road_network,
 )
-from gis.optimization.allocator import allocate_resources
 from gis.routing.graph import RoadEdge, RoadNetwork, RoadNode
-from gis.routing.routing_service import RoutingService
 
-
+from gis.integrations.osm_loader import load_osm_road_network
+from gis.integrations.location_mapper import map_locations_to_osm_nodes
+from gis.routing.service import RoutingService
+from gis.optimization.service import allocate_resources
 def build_response_plan(
     data_dir: str | Path = "data/simulated",
     unified_payload: dict[str, Any] | None = None,
@@ -144,7 +145,183 @@ def build_response_plan(
             "Travel costs are rounded to whole minutes for the integer optimizer.",
         ],
     }
+def build_osm_response_plan(
+    data_dir: str | Path = "data/simulated",
+    radius_m: int = 1500,
+    fallback_speed_kmh: float = 30.0,
+    cache_dir: str | None = "data/osm_cache",
+    max_snap_distance_m: float | None = None,
+) -> dict[str, Any]:
+    """
+    Build an emergency response plan using real OSM road-network data,
+    A* routing, and OR-Tools resource optimization.
+    """
 
+    data_dir = Path(data_dir)
+
+    # 1. Load simulated datasets.
+    locations = load_locations(data_dir / "locations.json")
+    raw_resources = load_resources(data_dir / "resources.json")
+    raw_demands = load_resource_requirements(
+        data_dir / "resource_requirements.json"
+    )
+
+    if not locations:
+        raise ValueError("No locations available for OSM planning")
+
+    # 2. Calculate the centre of all simulated locations.
+    latitude = sum(
+        float(location["latitude"]) for location in locations
+    ) / len(locations)
+
+    longitude = sum(
+        float(location["longitude"]) for location in locations
+    ) / len(locations)
+
+    # 3. Load the OSM road network once.
+    network = load_osm_road_network(
+        latitude=latitude,
+        longitude=longitude,
+        radius_m=radius_m,
+        fallback_speed_kmh=fallback_speed_kmh,
+        cache_dir=cache_dir,
+    )
+
+    if not network.nodes:
+        raise ValueError("OSM returned an empty road network")
+
+    # 4. Map simulated locations to their nearest OSM nodes.
+    mapped_locations = map_locations_to_osm_nodes(
+        locations=locations,
+        network=network,
+        max_snap_distance_m=max_snap_distance_m,
+    )
+
+    locations_by_id = {
+        location["location_id"]: location
+        for location in mapped_locations
+    }
+
+    # 5. Filter operational resources.
+    usable_resources = []
+
+    for resource in raw_resources:
+        location = locations_by_id.get(resource.get("location_id"))
+
+        if resource.get("status") != "available" or not location:
+            continue
+
+        if location.get("status") != "operational":
+            continue
+
+        quantity = int(resource.get("available_quantity", 0))
+
+        if quantity <= 0:
+            continue
+
+        usable_resources.append({
+            "resource_id": resource["resource_id"],
+            "resource_type": resource["resource_type"],
+            "location_id": resource["location_id"],
+            "available_quantity": quantity,
+        })
+
+    # 6. Filter operational disaster-zone demands.
+    demands = []
+
+    for demand in raw_demands:
+        zone = locations_by_id.get(demand.get("zone_id"))
+
+        if not zone or zone.get("status") != "operational":
+            continue
+
+        demands.append({
+            "demand_id": demand["requirement_id"],
+            "zone_id": demand["zone_id"],
+            "resource_type": demand["resource_type"],
+            "required_quantity": int(demand["required_quantity"]),
+            "priority": int(demand.get("priority", 1)),
+        })
+
+    # 7. Calculate routes between compatible resource locations
+    #    and disaster zones.
+    router = RoutingService(network)
+
+    travel_costs: dict[tuple[str, str], int] = {}
+    route_details: dict[str, dict[str, Any]] = {}
+
+    for resource in usable_resources:
+        source = locations_by_id[resource["location_id"]]
+
+        for demand in demands:
+            if resource["resource_type"] != demand["resource_type"]:
+                continue
+
+            target = locations_by_id[demand["zone_id"]]
+
+            route_key = (
+                f'{resource["location_id"]}->{demand["zone_id"]}'
+            )
+
+            # Avoid recalculating the same location-to-zone route.
+            if route_key not in route_details:
+                route = router.get_route(
+                    source["node_id"],
+                    target["node_id"],
+                    "travel_time_min",
+                )
+
+                route["travel_time_seconds"] = (
+                    round(float(route["total_cost"]) * 60)
+                    if route["found"]
+                    else None
+                )
+
+                route_details[route_key] = route
+
+            route = route_details[route_key]
+
+            if route["found"]:
+                travel_costs[
+                    (resource["location_id"], demand["zone_id"])
+                ] = int(route["travel_time_seconds"])
+
+    # 8. Optimize resource allocation.
+    allocation = allocate_resources(
+        usable_resources,
+        demands,
+        travel_costs,
+    )
+
+    # 9. Return the complete response plan.
+    return {
+        "routing_source": "OpenStreetMap",
+        "routing_metric": "travel_time_min",
+        "travel_cost_unit": "seconds",
+
+        "network": {
+            "node_count": len(network.nodes),
+            "edge_count": len(network.edges),
+            "center": {
+                "latitude": latitude,
+                "longitude": longitude,
+            },
+            "radius_m": radius_m,
+        },
+
+        "mapped_locations": mapped_locations,
+        "routes_checked": route_details,
+        "allocation": allocation,
+
+        "notes": [
+            "Road network data is obtained from OpenStreetMap.",
+            "Travel times are estimates, not live traffic information.",
+            "Location snapping uses straight-line distance to the nearest OSM node.",
+            "Destinations without a valid route are excluded from allocation eligibility.",
+            "Travel costs are converted into integer seconds for optimization.",
+            "A human authority must approve all emergency deployments.",
+        ],
+    }
 
 if __name__ == "__main__":
     import json

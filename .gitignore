@@ -23,3 +23,5 @@ Thumbs.db
 # Python tooling
 .pytest_cache/
 *.egg-info/
+# OpenStreetMap local cache
+data/osm_cache/
