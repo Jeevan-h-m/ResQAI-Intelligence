@@ -34,6 +34,7 @@ def normalize_earthquake(feature: dict) -> Earthquake:
     )
 
     return Earthquake(
+        data_source="USGS",
         source_event_id=feature.get("id"),
         magnitude=properties.get("mag"),
         place=properties.get("place"),

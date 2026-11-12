@@ -1,81 +1,316 @@
 {
-  "schema_version": "1.0",
-  "twin_id": "RESQAI-TWIN-001",
-  "description": "Digital Twin state for disaster response and resource coordination",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ResQAI Digital Twin State",
+  "description": "Standard data structure for disaster response and resource coordination.",
+  "type": "object",
 
-  "metadata": {
-    "created_at": null,
-    "last_updated_at": null,
-    "data_mode": "mixed"
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "twin_id": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "last_updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "data_mode": {
+          "type": "string",
+          "enum": ["simulated", "live", "mixed"]
+        }
+      },
+      "required": [
+        "twin_id",
+        "created_at",
+        "last_updated_at",
+        "data_mode"
+      ],
+      "additionalProperties": false
+    },
+
+    "disaster_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string"
+          },
+          "event_type": {
+            "type": "string",
+            "const": "earthquake"
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "magnitude": {
+            "type": ["number", "null"]
+          },
+          "depth_km": {
+            "type": ["number", "null"]
+          },
+          "place": {
+            "type": ["string", "null"]
+          },
+          "event_time": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "source_updated_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": ["string", "null"]
+          },
+          "status": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "event_id",
+          "event_type",
+          "latitude",
+          "longitude",
+          "magnitude",
+          "depth_km",
+          "place",
+          "event_time",
+          "source_updated_at",
+          "source",
+          "source_url",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+
+    "road_network": {
+      "type": "object",
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "node_id": {
+                "type": "string"
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            },
+            "required": [
+              "node_id",
+              "latitude",
+              "longitude"
+            ],
+            "additionalProperties": false
+          }
+        },
+
+        "roads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "road_id": {
+                "type": "string"
+              },
+              "from_node": {
+                "type": "string"
+              },
+              "to_node": {
+                "type": "string"
+              },
+              "distance_km": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "travel_time_min": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "status": {
+                "type": "string",
+                "enum": ["open", "blocked"]
+              },
+              "is_bidirectional": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "road_id",
+              "from_node",
+              "to_node",
+              "distance_km",
+              "travel_time_min",
+              "status",
+              "is_bidirectional"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "nodes",
+        "roads"
+      ],
+      "additionalProperties": false
+    },
+
+    "locations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "location_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "location_type": {
+            "type": "string"
+          },
+          "node_id": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "name",
+          "location_type",
+          "node_id",
+          "latitude",
+          "longitude",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "resource_id": {
+            "type": "string"
+          },
+          "resource_type": {
+            "type": "string"
+          },
+          "location_id": {
+            "type": "string"
+          },
+          "available_quantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "deployed",
+              "unavailable"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "resource_id",
+          "resource_type",
+          "location_id",
+          "available_quantity",
+          "status",
+          "unit"
+        ],
+        "additionalProperties": false
+      }
+    },
+
+    "resource_requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "requirement_id": {
+            "type": "string"
+          },
+          "zone_id": {
+            "type": "string"
+          },
+          "resource_type": {
+            "type": "string"
+          },
+          "required_quantity": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "requirement_id",
+          "zone_id",
+          "resource_type",
+          "required_quantity",
+          "priority"
+        ],
+        "additionalProperties": false
+      }
+    }
   },
 
-  "disaster_events": [
-    {
-      "event_id": "string",
-      "event_type": "string",
-      "latitude": "number",
-      "longitude": "number",
-      "magnitude": "number",
-      "event_time": "datetime",
-      "source": "string",
-      "status": "string"
-    }
+  "required": [
+    "metadata",
+    "disaster_events",
+    "road_network",
+    "locations",
+    "resources",
+    "resource_requirements"
   ],
 
-  "road_network": {
-    "nodes": [
-      {
-        "node_id": "string",
-        "latitude": "number",
-        "longitude": "number"
-      }
-    ],
-    "roads": [
-      {
-        "road_id": "string",
-        "from_node": "string",
-        "to_node": "string",
-        "distance_km": "number",
-        "travel_time_min": "number",
-        "status": "string",
-        "is_bidirectional": "boolean",
-        "last_updated_at": "datetime"
-      }
-    ]
-  },
-
-  "locations": [
-    {
-      "location_id": "string",
-      "name": "string",
-      "location_type": "string",
-      "node_id": "string",
-      "latitude": "number",
-      "longitude": "number",
-      "status": "string"
-    }
-  ],
-
-  "resources": [
-    {
-      "resource_id": "string",
-      "resource_type": "string",
-      "location_id": "string",
-      "available_quantity": "integer",
-      "status": "string",
-      "unit": "string",
-      "last_updated_at": "datetime"
-    }
-  ],
-
-  "resource_requirements": [
-    {
-      "requirement_id": "string",
-      "zone_id": "string",
-      "resource_type": "string",
-      "required_quantity": "integer",
-      "priority": "integer",
-      "status": "string"
-    }
-  ]
+  "additionalProperties": false
 }

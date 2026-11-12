@@ -3,14 +3,21 @@ from database.connection import get_connection
 
 def upsert_earthquakes(records):
     """
-    Insert earthquake records or update existing records
-    using source_event_id as the unique identifier.
+    Insert earthquake records or update existing records.
+
+    Each earthquake is uniquely identified by the combination of:
+    data_source + source_event_id.
+
+    Defaults to USGS for existing records that do not specify
+    a data_source.
     """
+
     if not records:
         return 0
 
     query = """
         INSERT INTO earthquakes (
+            data_source,
             source_event_id,
             magnitude,
             place,
@@ -23,6 +30,7 @@ def upsert_earthquakes(records):
             source_url
         )
         VALUES (
+            %(data_source)s,
             %(source_event_id)s,
             %(magnitude)s,
             %(place)s,
@@ -46,12 +54,26 @@ def upsert_earthquakes(records):
             source_url = VALUES(source_url)
     """
 
+    # Copy records and assign a default source when missing.
+    prepared_records = []
+
+    for record in records:
+        prepared_record = record.copy()
+
+        prepared_record.setdefault("data_source", "USGS")
+
+        prepared_records.append(prepared_record)
+
     connection = get_connection()
+    cursor = None
 
     try:
         cursor = connection.cursor()
-        cursor.executemany(query, records)
+
+        cursor.executemany(query, prepared_records)
+
         connection.commit()
+
         return cursor.rowcount
 
     except Exception:
@@ -59,17 +81,24 @@ def upsert_earthquakes(records):
         raise
 
     finally:
-        cursor.close()
+        if cursor is not None:
+            cursor.close()
+
         connection.close()
 
 
 def get_earthquakes(limit=100):
-    """Retrieve the latest earthquake records."""
+    """
+    Retrieve the latest earthquake records,
+    including their data source.
+    """
+
     if not 1 <= limit <= 1000:
         raise ValueError("limit must be between 1 and 1000")
 
     query = """
         SELECT
+            data_source,
             source_event_id,
             magnitude,
             place,
@@ -86,12 +115,17 @@ def get_earthquakes(limit=100):
     """
 
     connection = get_connection()
+    cursor = None
 
     try:
         cursor = connection.cursor(dictionary=True)
+
         cursor.execute(query, (limit,))
+
         return cursor.fetchall()
 
     finally:
-        cursor.close()
+        if cursor is not None:
+            cursor.close()
+
         connection.close()

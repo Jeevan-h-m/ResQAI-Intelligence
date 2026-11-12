@@ -1,11 +1,14 @@
- CREATE DATABASE IF NOT EXISTS resqai;
+CREATE DATABASE IF NOT EXISTS resqai;
 
 USE resqai;
 
 CREATE TABLE IF NOT EXISTS earthquakes (
+
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
 
-    source_event_id VARCHAR(50) NOT NULL UNIQUE,
+    data_source VARCHAR(30) NOT NULL DEFAULT 'USGS',
+
+    source_event_id VARCHAR(50) NOT NULL,
 
     magnitude DECIMAL(4,2),
     place VARCHAR(255),
@@ -26,6 +29,13 @@ CREATE TABLE IF NOT EXISTS earthquakes (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP,
 
+    UNIQUE KEY uq_source_event (
+        data_source,
+        source_event_id
+    ),
+
     INDEX idx_event_time (event_time),
-    INDEX idx_magnitude (magnitude)
+    INDEX idx_magnitude (magnitude),
+    INDEX idx_data_source (data_source)
+
 );

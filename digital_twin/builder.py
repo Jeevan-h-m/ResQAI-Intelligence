@@ -18,7 +18,7 @@ def load_json_file(file_path):
         return json.load(file)
 
 
-def load_earthquake_events(limit=100):
+def load_earthquake_events(limit=500):
     """
     Retrieve earthquake records from MySQL and normalize
     them for the Digital Twin state.
@@ -29,6 +29,14 @@ def load_earthquake_events(limit=100):
     events = []
 
     for record in records:
+        data_source = record.get("data_source")
+
+        if not data_source:
+            raise ValueError(
+                f"Earthquake {record['source_event_id']} "
+                "is missing its data source."
+            )
+
         events.append({
             "event_id": record["source_event_id"],
             "event_type": "earthquake",
@@ -55,7 +63,7 @@ def load_earthquake_events(limit=100):
                 if record["source_updated_at"] is not None
                 else None
             ),
-            "source": "USGS",
+            "source": data_source,
             "source_url": record["source_url"],
             "status": record["event_status"]
         })
@@ -132,3 +140,14 @@ if __name__ == "__main__":
         f"{len(state['resource_requirements'])}"
     )
     print(f"Data mode: {state['metadata']['data_mode']}")
+    print("\nFirst earthquake event:")
+    print(json.dumps(state["disaster_events"][0], indent=4))
+
+    print("\nFirst road node:")
+    print(json.dumps(state["road_network"]["nodes"][0], indent=4))
+
+    print("\nFirst location:")
+    print(json.dumps(state["locations"][0], indent=4))
+
+    print("\nFirst resource:")
+    print(json.dumps(state["resources"][0], indent=4))
