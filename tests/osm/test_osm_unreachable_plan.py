@@ -1,6 +1,7 @@
 
-import json
 from unittest.mock import patch
+
+import pytest
 
 from gis.resqai_planner import build_osm_response_plan
 from gis.routing.graph import RoadNetwork, RoadNode
@@ -8,10 +9,6 @@ from gis.routing.graph import RoadNetwork, RoadNode
 
 def fake_osm_network(*args, **kwargs):
     network = RoadNetwork()
-
-    # Each location gets a valid OSM node.
-    # No edges connect these nodes, so all destinations
-    # are unreachable from the ambulance station.
 
     coordinates = [
         ("OSM001", 12.9716, 77.5946),
@@ -32,24 +29,16 @@ def fake_osm_network(*args, **kwargs):
     return network
 
 
-if __name__ == "__main__":
+def test_unreachable_destinations_receive_no_allocations():
     with patch(
         "gis.resqai_planner.load_osm_road_network",
         side_effect=fake_osm_network,
     ):
         result = build_osm_response_plan()
 
-    print(json.dumps(result, indent=2))
-
     routes = result["routes_checked"]
     allocations = result["allocation"]["allocations"]
 
-    assert routes, "Expected route checks"
-    assert all(not route["found"] for route in routes.values()), (
-        "Expected all destinations to be unreachable"
-    )
-    assert allocations == [], (
-        "Unreachable destinations must not receive allocations"
-    )
-
-    print("\nPASS: Unreachable destinations received no allocations.")
+    assert routes
+    assert all(not route["found"] for route in routes.values())
+    assert allocations == []
