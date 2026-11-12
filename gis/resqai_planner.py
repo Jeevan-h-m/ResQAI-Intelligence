@@ -151,6 +151,7 @@ def build_osm_response_plan(
     fallback_speed_kmh: float = 30.0,
     cache_dir: str | None = "data/osm_cache",
     max_snap_distance_m: float | None = None,
+    unified_payload: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
     Build an emergency response plan using real OSM road-network data,
@@ -159,16 +160,32 @@ def build_osm_response_plan(
 
     data_dir = Path(data_dir)
 
-    # 1. Load simulated datasets.
-    locations = load_locations(data_dir / "locations.json")
-    raw_resources = load_resources(data_dir / "resources.json")
-    raw_demands = load_resource_requirements(
-        data_dir / "resource_requirements.json"
-    )
+    # 1. Load input data from Digital Twin or simulated datasets.
+    if unified_payload is not None:
+        if not isinstance(unified_payload, dict):
+            raise ValueError("Payload must be a JSON object")
 
-    if not locations:
-        raise ValueError("No locations available for OSM planning")
+        locations = unified_payload.get("locations")
+        raw_resources = unified_payload.get("resources")
+        raw_demands = unified_payload.get("resource_requirements")
 
+        if not isinstance(locations, list):
+            raise ValueError("'locations' must be a list")
+
+        if not isinstance(raw_resources, list):
+            raise ValueError("'resources' must be a list")
+
+        if not isinstance(raw_demands, list):
+            raise ValueError("'resource_requirements' must be a list")
+
+    else:
+        data_dir = Path(data_dir)
+
+        locations = load_locations(data_dir / "locations.json")
+        raw_resources = load_resources(data_dir / "resources.json")
+        raw_demands = load_resource_requirements(
+            data_dir / "resource_requirements.json"
+        )
     # 2. Calculate the centre of all simulated locations.
     latitude = sum(
         float(location["latitude"]) for location in locations
@@ -269,6 +286,18 @@ def build_osm_response_plan(
                     source["node_id"],
                     target["node_id"],
                     "travel_time_min",
+                )
+                                # Attach geographic coordinates for frontend map rendering.
+                route["coordinates"] = (
+                    [
+                        {
+                            "latitude": network.nodes[node_id].latitude,
+                            "longitude": network.nodes[node_id].longitude,
+                        }
+                        for node_id in route["path"]
+                    ]
+                    if route["found"]
+                    else []
                 )
 
                 route["travel_time_seconds"] = (

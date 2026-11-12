@@ -36,7 +36,9 @@ def get_digital_twin_state():
         raise
 
     except Exception as exc:
+        import traceback
+        traceback.print_exc()
         raise HTTPException(
             status_code=500,
-            detail="Unable to build the Digital Twin state.",
+            detail=f"Unable to build Digital Twin state: {type(exc).__name__}: {exc}",
         ) from exc

@@ -93,7 +93,7 @@ def test_gis_response_plan_endpoint(monkeypatch):
 
     monkeypatch.setattr(
         gis_routes,
-        "build_response_plan",
+        "create_simulated_plan",
         lambda: sample_plan,
     )
 

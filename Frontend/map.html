@@ -3,54 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f1622">
   <title>ResQAI - Interactive Earthquake Map</title>
-  
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  
+
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/dashboard.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/responsive.css">
-
-  <style>
-    .map-page-wrapper {
-      position: relative;
-      height: calc(100vh - var(--topbar-height) - 56px);
-      width: 100%;
-      border-radius: var(--border-radius-lg);
-      overflow: hidden;
-      border: 1px solid var(--card-border-glow);
-    }
-    #full-leaflet-map {
-      width: 100%;
-      height: 100%;
-    }
-    .map-control-floating {
-      position: absolute;
-      top: 16px;
-      left: 16px;
-      z-index: 1000;
-      background: rgba(11, 18, 32, 0.9);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--card-border-glow);
-      border-radius: var(--border-radius-sm);
-      padding: 14px 18px;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-    }
-  </style>
+  <!-- All map-page layout/theme rules live in css/style.css, scoped to body.map-page.
+       The old inline <style> block was removed: it duplicated and contradicted those rules. -->
 </head>
-<body>
+<body class="map-page">
 
   <div class="app-container">
-    <aside class="sidebar">
+
+    <!-- ===================== Application navigation ===================== -->
+    <aside class="sidebar" id="app-sidebar" aria-label="Primary navigation">
       <div class="sidebar-header">
         <div class="logo-badge">
           <i class="fa-solid fa-shield-halved"></i>
@@ -62,27 +35,27 @@
       </div>
 
       <nav class="sidebar-nav">
-        <a href="index.html" class="nav-item">
+        <a href="index.html" class="nav-item" title="Dashboard">
           <i class="fa-solid fa-chart-line"></i>
           <span>Dashboard</span>
         </a>
-        <a href="earthquakes.html" class="nav-item">
+        <a href="earthquakes.html" class="nav-item" title="Earthquakes">
           <i class="fa-solid fa-earth-americas"></i>
           <span>Earthquakes</span>
         </a>
-        <a href="assessments.html" class="nav-item">
+        <a href="assessments.html" class="nav-item" title="AI Assessment">
           <i class="fa-solid fa-brain"></i>
           <span>AI Assessment</span>
         </a>
-        <a href="map.html" class="nav-item active">
+        <a href="map.html" class="nav-item active" title="Map" aria-current="page">
           <i class="fa-solid fa-map-location-dot"></i>
           <span>Map</span>
         </a>
-        <a href="resources.html" class="nav-item">
+        <a href="resources.html" class="nav-item" title="Resources">
           <i class="fa-solid fa-boxes-stacked"></i>
           <span>Resources</span>
         </a>
-        <a href="settings.html" class="nav-item">
+        <a href="settings.html" class="nav-item" title="Settings">
           <i class="fa-solid fa-sliders"></i>
           <span>Settings</span>
         </a>
@@ -98,17 +71,19 @@
         </div>
       </div>
     </aside>
+    <div class="nav-backdrop" id="nav-backdrop"></div>
 
     <div class="main-wrapper">
       <header class="top-navbar">
         <div class="top-left">
-          <button class="mobile-nav-toggle" id="mobile-toggle">
+          <button class="mobile-nav-toggle" id="mobile-toggle" type="button"
+                  aria-label="Open navigation" aria-controls="app-sidebar" aria-expanded="false">
             <i class="fa-solid fa-bars"></i>
           </button>
           <div class="page-title-group">
             <h1>Interactive Earthquake Map</h1>
             <div class="page-breadcrumb">
-              <span>Platform</span> / <span style="color:var(--text-main);">Spatial Geospatial Intelligence</span>
+              <span>Platform</span> / <span class="crumb-current">Spatial Geospatial Intelligence</span>
             </div>
           </div>
         </div>
@@ -119,7 +94,8 @@
             <span id="live-clock">Loading UTC time...</span>
           </div>
 
-          <button class="top-icon-btn" title="Map Telemetry Sync" onclick="Toast.show('Geospatial layer updated', 'info')">
+          <button class="top-icon-btn" id="map-sync-btn" type="button"
+                  title="Map Telemetry Sync" aria-label="Sync map telemetry">
             <i class="fa-solid fa-rotate-right"></i>
           </button>
 
@@ -133,55 +109,198 @@
         </div>
       </header>
 
-      <main class="content-body page-fade-in" style="padding-bottom: 20px;">
+      <main class="content-body page-fade-in">
         <div class="map-page-wrapper">
-          
-          <!-- Floating Control Bar -->
-          <div class="map-control-floating">
-            <div style="font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px;">
-              <i class="fa-solid fa-globe" style="color: var(--accent-blue);"></i>
-              Geospatial Controls
+
+          <!-- ============ Column 1: incident / GIS information panel ============ -->
+          <aside id="gis-planning-results" class="gis-results" aria-label="Incident and GIS planning panel">
+            <header class="gis-panel-heading">
+              <div class="gis-heading-text">
+                <p class="gis-eyebrow"><i class="fa-solid fa-route"></i> RESQAI OPERATIONS</p>
+                <h2>GIS Planning Results</h2>
+                <p class="gis-panel-subtitle">Seismic incidents, route optimization and resource deployment</p>
+              </div>
+              <span class="gis-badge gis-badge-sim"><i class="fa-solid fa-flask"></i> Simulation</span>
+            </header>
+
+            <p class="gis-simulation-notice">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              <span>Simulation results only. Deployments require approval by authorized personnel.</span>
+            </p>
+
+            <section class="gis-kpis" aria-label="Summary">
+              <p class="gis-kpi-label">Seismic activity</p>
+              <div class="gis-summary gis-summary-2">
+                <article class="gis-summary-card gis-card-events">
+                  <h3>Events in view</h3>
+                  <p id="gis-events-count">—</p>
+                </article>
+                <article class="gis-summary-card gis-card-peak">
+                  <h3>Peak magnitude</h3>
+                  <p id="gis-peak-mag">—</p>
+                </article>
+              </div>
+
+              <p class="gis-kpi-label">GIS planning</p>
+              <div class="gis-summary gis-summary-3">
+                <article class="gis-summary-card gis-card-routes">
+                  <h3>Routes checked</h3>
+                  <p id="gis-routes-count">—</p>
+                </article>
+                <article class="gis-summary-card gis-card-allocs">
+                  <h3>Allocations</h3>
+                  <p id="gis-allocations-count">—</p>
+                </article>
+                <article class="gis-summary-card gis-card-unmet">
+                  <h3>Unmet demands</h3>
+                  <p id="gis-unmet-count">—</p>
+                </article>
+              </div>
+            </section>
+
+            <div class="gis-tabs" role="tablist" aria-label="Panel sections">
+              <button type="button" role="tab" class="gis-tab is-active" id="gis-tab-incidents"
+                      data-tab="incidents" aria-selected="true" aria-controls="gis-panel-incidents">
+                <i class="fa-solid fa-house-crack"></i> Incidents
+              </button>
+              <button type="button" role="tab" class="gis-tab" id="gis-tab-routes"
+                      data-tab="routes" aria-selected="false" aria-controls="gis-panel-routes" tabindex="-1">
+                <i class="fa-solid fa-route"></i> Routes
+              </button>
+              <button type="button" role="tab" class="gis-tab" id="gis-tab-resources"
+                      data-tab="resources" aria-selected="false" aria-controls="gis-panel-resources" tabindex="-1">
+                <i class="fa-solid fa-truck-medical"></i> Resources
+              </button>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
-              <span>Min Mag:</span>
-              <input type="range" id="mag-slider" min="0" max="8" step="0.5" value="0" style="width: 100px; cursor: pointer;">
-              <span id="mag-slider-val" class="mono" style="color: var(--accent-blue); font-weight:700;">0.0</span>
+            <div class="gis-tab-panels">
+              <!-- Incidents -->
+              <section id="gis-panel-incidents" class="gis-tab-panel" role="tabpanel" aria-labelledby="gis-tab-incidents">
+                <div id="gis-incident-detail" class="incident-card is-empty" aria-live="polite">
+                  <i class="fa-solid fa-hand-pointer"></i>
+                  <p>Select a marker on the map, or an event below, to see incident details.</p>
+                </div>
+                <h3 class="gis-list-title"><i class="fa-solid fa-list"></i> Seismic feed
+                  <span class="gis-list-hint">strongest first</span></h3>
+                <div id="gis-events-list" class="gis-event-list"></div>
+              </section>
+
+              <!-- Routes -->
+              <section id="gis-panel-routes" class="gis-tab-panel gis-result-section" role="tabpanel"
+                       aria-labelledby="gis-tab-routes" hidden>
+                <h3><i class="fa-solid fa-route"></i> Calculated routes</h3>
+                <div id="gis-routes-list" class="gis-result-list">
+                  <p>Run GIS Planning to calculate routes.</p>
+                </div>
+              </section>
+
+              <!-- Resources -->
+              <section id="gis-panel-resources" class="gis-tab-panel" role="tabpanel"
+                       aria-labelledby="gis-tab-resources" hidden>
+                <div class="gis-result-section">
+                  <h3><i class="fa-solid fa-truck-medical"></i> Resource allocations</h3>
+                  <div id="gis-allocations-list" class="gis-result-list">
+                    <p>No allocations calculated yet.</p>
+                  </div>
+                </div>
+                <div class="gis-result-section">
+                  <h3><i class="fa-solid fa-circle-exclamation"></i> Unmet resource demands</h3>
+                  <div id="gis-unmet-list" class="gis-result-list">
+                    <p>No demand results available yet.</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </aside>
+
+          <!-- ============ Column 2: map workspace ============ -->
+          <section class="map-stage" aria-label="Interactive earthquake map">
+            <div class="map-toolbar" role="toolbar" aria-label="Map controls">
+              <div class="map-control-title">
+                <i class="fa-solid fa-globe"></i>
+                <span>Geospatial controls</span>
+              </div>
+
+              <div class="map-toolbar-controls">
+                <label class="map-magnitude-control" for="mag-slider">
+                  <span>Min. magnitude</span>
+                  <input type="range" id="mag-slider" min="0" max="8" step="0.5" value="0">
+                  <strong id="mag-slider-val" class="mono">0.0</strong>
+                </label>
+
+                <button class="btn btn-outline btn-sm" id="map-layer-toggle" type="button">
+                  <i class="fa-solid fa-satellite"></i> Satellite tiles
+                </button>
+
+                <button class="btn btn-outline btn-sm" id="reset-map-view" type="button">
+                  <i class="fa-solid fa-compress"></i> Reset view
+                </button>
+
+                <button id="run-gis-planning" class="btn-primary-action" type="button">
+                  <i class="fa-solid fa-route"></i> Run GIS planning
+                </button>
+              </div>
             </div>
 
-            <button class="btn btn-outline btn-sm" id="map-layer-toggle">
-              <i class="fa-solid fa-sun"></i> Light Tiles
-            </button>
+            <div class="map-canvas">
+              <div id="full-leaflet-map"></div>
 
-            <button class="btn btn-outline btn-sm" id="reset-map-view">
-              <i class="fa-solid fa-compress"></i> Reset View
-            </button>
+              <div id="map-loading" class="map-overlay-state" role="status">
+                <span class="spinner"></span>
+                <span>Loading seismic data…</span>
+              </div>
 
-            <div style="font-size: 12.5px; color: var(--text-secondary);">
-              Active Markers: <strong id="map-active-count" style="color: var(--status-success);">0</strong>
+              <div id="map-error" class="map-error" role="alert" hidden>
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <div>
+                  <strong>Unable to load the map data</strong>
+                  <p id="map-error-text">Check that the backend is running and the browser console for details.</p>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="map-error-retry">
+                  <i class="fa-solid fa-rotate-right"></i> Retry
+                </button>
+              </div>
+
+              <details class="map-legend" open>
+                <summary><i class="fa-solid fa-layer-group"></i> Legend</summary>
+                <ul>
+                  <li><span class="lg-dot sev-critical"></span> Mag ≥ 6.0</li>
+                  <li><span class="lg-dot sev-warning"></span> Mag 5.0 – 5.9</li>
+                  <li><span class="lg-dot sev-info"></span> Mag 4.0 – 4.9</li>
+                  <li><span class="lg-dot sev-success"></span> Mag &lt; 4.0</li>
+                  <li><span class="lg-line"></span> Calculated route</li>
+                  <li><span class="lg-dot lg-start"></span> Route origin</li>
+                  <li><span class="lg-dot lg-end"></span> Route destination</li>
+                </ul>
+              </details>
             </div>
-          </div>
 
-          <!-- Leaflet Canvas -->
-          <div id="full-leaflet-map"></div>
-
+            <footer class="map-statusbar">
+              <span id="gis-planning-status" role="status" aria-live="polite" data-state="idle">
+                Planning not started
+              </span>
+              <div class="map-active-count">
+                Active markers: <strong id="map-active-count">0</strong>
+              </div>
+            </footer>
+          </section>
         </div>
       </main>
     </div>
   </div>
 
   <!-- Detail Modal -->
-  <div class="modal-overlay" id="eq-details-modal">
-    <div class="modal-content">
+  <div class="modal-overlay" id="eq-details-modal" aria-hidden="true">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-eq-title">
       <div class="modal-header">
         <h3 id="modal-eq-title"><i class="fa-solid fa-earth-americas"></i> Seismic Event Details</h3>
-        <button class="modal-close-btn" onclick="closeModal('eq-details-modal')">
+        <button class="modal-close-btn" type="button" aria-label="Close dialog" onclick="closeModal('eq-details-modal')">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
       <div class="modal-body" id="modal-eq-body"></div>
       <div class="modal-footer">
-        <button class="btn btn-outline" onclick="closeModal('eq-details-modal')">Close</button>
+        <button class="btn btn-outline" type="button" onclick="closeModal('eq-details-modal')">Close</button>
       </div>
     </div>
   </div>

@@ -654,3 +654,1341 @@ html, body {
   color: var(--text-secondary);
 }
 
+
+
+/* ==========================================================================
+   ResQAI map page — dark operations-centre dashboard
+   Everything below is scoped to `body.map-page` so other pages that share
+   this stylesheet keep their existing look. The map page does not depend on
+   dashboard.css / components.css for its shell, panels or controls.
+   ========================================================================== */
+
+body.map-page {
+  /* Surfaces */
+  --bg-page: #0a0f17;
+  --bg-panel: #0f1622;
+  --bg-card: #141d2b;
+  --bg-raised: #1a2535;
+  --bg-hover: #1f2c40;
+  /* Lines */
+  --border-color: #222f44;
+  --border-subtle: #1a2638;
+  --border-strong: #2f3f5a;
+  /* Text (legacy names kept: map.js popups and the breadcrumb use them) */
+  --text-main: #e8eef7;
+  --text-primary: #e8eef7;
+  --text-secondary: #a9b8cd;
+  --text-muted: #8396af;
+  /* Semantic */
+  --accent: #ff6a3d;
+  --accent-strong: #d9461f;
+  --accent-soft: rgba(255, 106, 61, .14);
+  --info: #5b95ff;
+  --success: #34d27b;
+  --warning: #f5a524;
+  --danger: #f2574f;
+
+  --sidebar-width: 232px;
+  --topbar-height: 60px;
+  --gap: 16px;
+  --radius-lg: 16px;
+  --radius-md: 12px;
+  --radius-sm: 9px;
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  width: 100%;
+  background: var(--bg-page);
+  color: var(--text-main);
+  font-family: var(--font-family);
+  font-size: 13.5px;
+}
+
+body.map-page [hidden] { display: none !important; }
+body.map-page .mono { font-family: var(--font-mono); }
+
+body.map-page :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Shell ---------- */
+body.map-page .app-container {
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-page);
+}
+
+body.map-page .main-wrapper {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  margin: 0;      /* the sidebar is a flex sibling; never offset the workspace by a margin */
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Application sidebar ---------- */
+body.map-page .sidebar {
+  position: relative;
+  z-index: 900;
+  flex: 0 0 var(--sidebar-width);
+  width: var(--sidebar-width);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border-color);
+}
+
+body.map-page .sidebar-header {
+  height: var(--topbar-height);
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+body.map-page .logo-badge {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 16px;
+  background: linear-gradient(145deg, #ff7a4d, #d9461f);
+  box-shadow: 0 4px 14px rgba(255, 106, 61, .3);
+}
+
+body.map-page .brand-info h2 {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.01em;
+  color: var(--text-main);
+}
+
+body.map-page .brand-info p {
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+body.map-page .sidebar-nav {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 12px;
+  overflow-y: auto;
+}
+
+body.map-page .nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+body.map-page .nav-item i {
+  width: 18px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--text-muted);
+  transition: color .15s ease;
+}
+
+body.map-page .nav-item:hover {
+  background: var(--bg-hover);
+  color: var(--text-main);
+}
+
+body.map-page .nav-item:hover i { color: var(--text-main); }
+
+body.map-page .nav-item.active {
+  background: var(--accent-soft);
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+body.map-page .nav-item.active i { color: var(--accent); }
+
+body.map-page .nav-item.active::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+
+body.map-page .sidebar-footer {
+  flex: 0 0 auto;
+  padding: 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+body.map-page .system-status-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+body.map-page .status-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: var(--success);
+  animation: resqaiPulse 2.2s infinite ease-out;
+}
+
+@keyframes resqaiPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(52, 210, 123, .55); }
+  70%  { box-shadow: 0 0 0 7px rgba(52, 210, 123, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 210, 123, 0); }
+}
+
+body.map-page .status-info { min-width: 0; }
+body.map-page .status-info p { font-size: 12.5px; font-weight: 600; color: var(--text-main); line-height: 1.3; }
+body.map-page .status-info span { font-size: 11.5px; color: var(--text-muted); }
+
+body.map-page .nav-backdrop { display: none; }
+
+/* ---------- Top bar ---------- */
+body.map-page .top-navbar {
+  flex: 0 0 var(--topbar-height);
+  height: var(--topbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-color);
+  z-index: 50;
+}
+
+body.map-page .top-left,
+body.map-page .top-right { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+body.map-page .page-title-group { min-width: 0; }
+
+body.map-page .page-title-group h1 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  line-height: 1.2;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.map-page .page-breadcrumb {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.map-page .page-breadcrumb .crumb-current { color: var(--text-secondary); }
+
+body.map-page .mobile-nav-toggle,
+body.map-page .top-icon-btn {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+
+body.map-page .mobile-nav-toggle { display: none; }
+
+body.map-page .mobile-nav-toggle:hover,
+body.map-page .top-icon-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-main);
+  border-color: var(--border-strong);
+}
+
+body.map-page .top-icon-btn.is-spinning i { animation: resqaiSpin .8s linear infinite; }
+
+body.map-page .live-time-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+body.map-page .live-time-badge i { color: var(--accent); }
+
+body.map-page .user-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 14px;
+  border-left: 1px solid var(--border-color);
+}
+
+body.map-page .avatar {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(145deg, #4f7cff, #2a4bd0);
+}
+
+body.map-page .user-meta { display: flex; flex-direction: column; line-height: 1.25; }
+body.map-page .user-name { font-size: 12.5px; font-weight: 600; color: var(--text-main); }
+body.map-page .user-role { font-size: 11.5px; color: var(--text-muted); }
+
+/* ---------- Workspace grid ---------- */
+body.map-page .content-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--gap);
+  overflow: hidden;
+}
+
+body.map-page .map-page-wrapper {
+  display: grid;
+  grid-template-columns: minmax(340px, 35%) minmax(0, 1fr);
+  gap: var(--gap);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+/* ---------- Information panel (own column) ---------- */
+body.map-page .gis-results {
+  grid-column: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+  color: var(--text-main);
+  font-size: 13px;
+}
+
+body.map-page .gis-panel-heading {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 18px 0;
+}
+
+body.map-page .gis-heading-text { min-width: 0; }
+
+body.map-page .gis-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: var(--accent);
+}
+
+body.map-page .gis-panel-heading h2 {
+  margin: 4px 0 2px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  line-height: 1.25;
+  color: var(--text-main);
+}
+
+body.map-page .gis-panel-subtitle {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+body.map-page .gis-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+body.map-page .gis-badge-sim {
+  color: var(--warning);
+  background: rgba(245, 165, 36, .12);
+  border: 1px solid rgba(245, 165, 36, .35);
+}
+
+body.map-page .gis-simulation-notice {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 12px 18px 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #f3d49a;
+  background: rgba(245, 165, 36, .08);
+  border: 1px solid rgba(245, 165, 36, .22);
+}
+
+body.map-page .gis-simulation-notice i { margin-top: 2px; color: var(--warning); }
+
+/* KPI cards */
+body.map-page .gis-kpis { flex: 0 0 auto; padding: 14px 18px 0; }
+
+body.map-page .gis-kpi-label {
+  margin: 0 0 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+body.map-page .gis-summary { display: grid; gap: 8px; margin-bottom: 12px; }
+body.map-page .gis-summary-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.map-page .gis-summary-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 0; }
+
+body.map-page .gis-summary-card {
+  position: relative;
+  min-width: 0;
+  padding: 10px 12px 11px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+body.map-page .gis-summary-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--card-tone, var(--border-strong));
+  opacity: .9;
+}
+
+body.map-page .gis-summary-card h3 {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+body.map-page .gis-summary-card p {
+  margin-top: 6px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.map-page .gis-card-events { --card-tone: var(--info); }
+body.map-page .gis-card-peak   { --card-tone: var(--warning); }
+body.map-page .gis-card-routes { --card-tone: var(--info); }
+body.map-page .gis-card-allocs { --card-tone: var(--success); }
+body.map-page .gis-card-unmet  { --card-tone: var(--border-strong); }
+body.map-page .gis-card-unmet.is-alert { --card-tone: var(--danger); background: rgba(242, 87, 79, .08); border-color: rgba(242, 87, 79, .4); }
+body.map-page .gis-card-unmet.is-alert p { color: #ff8b84; }
+body.map-page .gis-card-allocs.is-ok p { color: var(--success); }
+
+/* Tabs */
+body.map-page .gis-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+  margin: 16px 18px 0;
+  padding: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+body.map-page .gis-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+body.map-page .gis-tab:hover { color: var(--text-main); }
+
+body.map-page .gis-tab.is-active {
+  background: var(--bg-raised);
+  color: var(--text-main);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .35), inset 0 0 0 1px var(--border-strong);
+}
+
+body.map-page .gis-tab.is-active i { color: var(--accent); }
+
+body.map-page .gis-tab-panels {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 18px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+body.map-page .gis-tab-panels::-webkit-scrollbar { width: 8px; }
+body.map-page .gis-tab-panels::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; }
+
+/* Section headings inside panels */
+body.map-page .gis-result-section + .gis-result-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+body.map-page .gis-result-section h3,
+body.map-page .gis-list-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+body.map-page .gis-result-section h3 i,
+body.map-page .gis-list-title i { width: 16px; color: var(--accent); }
+
+body.map-page .gis-list-title { margin-top: 16px; }
+body.map-page .gis-list-hint { margin-left: auto; font-size: 11px; font-weight: 500; color: var(--text-muted); }
+
+/* Incident detail card */
+body.map-page .incident-card {
+  padding: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+body.map-page .incident-card.is-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-muted);
+  border-style: dashed;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+body.map-page .incident-card.is-empty i { font-size: 18px; color: var(--text-muted); }
+
+body.map-page .incident-head { display: flex; align-items: flex-start; gap: 12px; }
+body.map-page .incident-head h4 { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--text-main); overflow-wrap: anywhere; }
+body.map-page .incident-head .incident-sev { font-size: 11.5px; font-weight: 600; margin-top: 2px; }
+body.map-page .incident-head > div { min-width: 0; }
+
+body.map-page .incident-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+body.map-page .incident-grid dt { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+body.map-page .incident-grid dd { font-size: 12.5px; color: var(--text-main); overflow-wrap: anywhere; }
+
+body.map-page .incident-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+/* Magnitude badges & severity tones */
+body.map-page .mag-badge {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+}
+
+body.map-page .mag-badge.sm { width: 38px; height: 38px; font-size: 13.5px; border-radius: 10px; }
+
+body.map-page .sev-critical { --tone: var(--danger); }
+body.map-page .sev-warning  { --tone: var(--warning); }
+body.map-page .sev-info     { --tone: var(--info); }
+body.map-page .sev-success  { --tone: var(--success); }
+body.map-page .incident-sev { color: var(--tone); }
+
+/* Seismic feed */
+body.map-page .gis-event-list { display: flex; flex-direction: column; gap: 6px; }
+
+body.map-page .gis-event {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  padding: 8px 10px;
+  text-align: left;
+  font: inherit;
+  color: var(--text-main);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+
+body.map-page .gis-event:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+body.map-page .gis-event.is-selected { border-color: var(--accent); background: var(--accent-soft); }
+body.map-page .gis-event-place { font-size: 12.5px; font-weight: 600; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+body.map-page .gis-event-meta { margin-top: 1px; font-size: 11.5px; color: var(--text-muted); }
+
+/* Planning result lists */
+body.map-page .gis-result-list { display: flex; flex-direction: column; gap: 8px; color: var(--text-secondary); overflow-wrap: anywhere; line-height: 1.5; }
+
+body.map-page .gis-result-list > p,
+body.map-page .gis-empty {
+  margin: 0;
+  padding: 12px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+}
+
+body.map-page .gis-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  color: var(--text-main);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+}
+
+body.map-page button.gis-item { cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+body.map-page button.gis-item:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+
+body.map-page .gis-item-main { min-width: 0; }
+body.map-page .gis-item-title { font-size: 12.5px; font-weight: 600; line-height: 1.35; }
+body.map-page .gis-item-sub { margin-top: 2px; font-size: 11.5px; color: var(--text-muted); }
+body.map-page .gis-item.is-failed { border-color: rgba(242, 87, 79, .4); }
+body.map-page .gis-item.is-unmet { border-left: 3px solid var(--danger); }
+body.map-page .gis-item.is-alloc { border-left: 3px solid var(--success); }
+
+body.map-page .chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone, var(--text-secondary));
+  background: color-mix(in srgb, var(--tone, var(--text-secondary)) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone, var(--text-secondary)) 35%, transparent);
+}
+
+body.map-page .chip.ok { --tone: var(--success); }
+body.map-page .chip.bad { --tone: var(--danger); }
+body.map-page .chip.warn { --tone: var(--warning); }
+body.map-page .chip.neutral { --tone: var(--info); }
+
+body.map-page .gis-results.is-loading .gis-tab-panels { opacity: .55; pointer-events: none; transition: opacity .2s ease; }
+
+/* ---------- Map workspace ---------- */
+body.map-page .map-stage {
+  grid-column: 2;
+  container: mapstage / inline-size;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+}
+
+body.map-page .map-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 10px 14px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-color);
+}
+
+body.map-page .map-control-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+body.map-page .map-control-title i { color: var(--accent); }
+
+body.map-page .map-toolbar-controls {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 10px;
+}
+
+body.map-page .map-magnitude-control {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+body.map-page .map-magnitude-control strong {
+  min-width: 28px;
+  text-align: right;
+  color: var(--accent);
+  font-size: 12.5px;
+}
+
+body.map-page .map-magnitude-control input[type="range"] {
+  --fill: 0%;
+  width: 110px;
+  height: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 4px;
+  cursor: pointer;
+  background: linear-gradient(to right, var(--accent) var(--fill), var(--border-strong) var(--fill));
+}
+
+body.map-page .map-magnitude-control input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; border: 3px solid var(--accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+}
+
+body.map-page .map-magnitude-control input[type="range"]::-moz-range-thumb {
+  width: 11px; height: 11px; border-radius: 50%;
+  background: #fff; border: 3px solid var(--accent);
+}
+
+body.map-page .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 13px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+
+body.map-page .btn:hover { background: var(--bg-hover); color: var(--text-main); border-color: var(--border-strong); }
+body.map-page .btn i { font-size: 12px; }
+
+body.map-page .btn-primary-action,
+body.map-page #run-gis-planning {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 15px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--accent-strong);
+  border: 1px solid #ee5a30;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(217, 70, 31, .35);
+  transition: background-color .15s ease, transform .1s ease;
+}
+
+body.map-page #run-gis-planning:hover { background: #c13c19; }
+body.map-page #run-gis-planning:active { transform: translateY(1px); }
+body.map-page #run-gis-planning:disabled { opacity: .7; cursor: progress; box-shadow: none; }
+body.map-page #run-gis-planning.is-loading i { animation: resqaiSpin .8s linear infinite; }
+
+/* Map canvas: the flex child that owns the Leaflet container.
+   The isolation keeps Leaflet's z-indexed panes below the sidebar drawer. */
+body.map-page .map-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 240px;
+  z-index: 0;
+  isolation: isolate;
+  background: #0d1420;
+}
+
+body.map-page #full-leaflet-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  background: #0d1420;
+  font-family: var(--font-family);
+}
+
+body.map-page .map-overlay-state {
+  position: absolute;
+  inset: 0;
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: rgba(10, 15, 23, .72);
+  backdrop-filter: blur(2px);
+  transition: opacity .25s ease, visibility .25s ease;
+}
+
+body.map-page .map-overlay-state.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+
+body.map-page .spinner {
+  width: 18px; height: 18px;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: resqaiSpin .8s linear infinite;
+}
+
+@keyframes resqaiSpin { to { transform: rotate(360deg); } }
+
+body.map-page .map-error {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 650;
+  width: min(520px, calc(100% - 28px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  color: #ffd0cc;
+  background: rgba(46, 18, 20, .96);
+  border: 1px solid rgba(242, 87, 79, .55);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+
+body.map-page .map-error > i { color: var(--danger); font-size: 18px; }
+body.map-page .map-error > div { flex: 1 1 auto; min-width: 0; }
+body.map-page .map-error strong { display: block; font-size: 13px; color: #fff; }
+body.map-page .map-error p { font-size: 12px; line-height: 1.4; }
+
+/* Legend */
+body.map-page .map-legend {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 450;
+  padding: 8px 12px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  background: rgba(15, 22, 34, .92);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+}
+
+body.map-page .map-legend summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  color: var(--text-main);
+  cursor: pointer;
+  list-style: none;
+}
+
+body.map-page .map-legend summary::-webkit-details-marker { display: none; }
+body.map-page .map-legend summary i { color: var(--accent); }
+body.map-page .map-legend ul { list-style: none; display: grid; gap: 6px; margin-top: 9px; }
+body.map-page .map-legend li { display: flex; align-items: center; gap: 8px; }
+body.map-page .lg-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--tone); }
+body.map-page .lg-start { background: #16a34a; }
+body.map-page .lg-end { background: #dc2626; }
+body.map-page .lg-line { width: 18px; height: 4px; border-radius: 2px; background: #2563eb; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); }
+
+/* Status bar */
+body.map-page .map-statusbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 14px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border-color);
+}
+
+body.map-page #gis-planning-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.map-page #gis-planning-status::before {
+  content: "";
+  flex: 0 0 8px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+body.map-page #gis-planning-status[data-state="loading"]::before {
+  flex-basis: 12px; width: 12px; height: 12px;
+  background: transparent;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  animation: resqaiSpin .8s linear infinite;
+}
+
+body.map-page #gis-planning-status[data-state="success"] { color: #b6f0cf; }
+body.map-page #gis-planning-status[data-state="success"]::before { background: var(--success); }
+body.map-page #gis-planning-status[data-state="error"] { color: #ffb4af; }
+body.map-page #gis-planning-status[data-state="error"]::before { background: var(--danger); }
+
+body.map-page .map-active-count { flex: 0 0 auto; color: var(--text-muted); white-space: nowrap; }
+body.map-page .map-active-count strong { color: var(--success); font-variant-numeric: tabular-nums; }
+
+/* ---------- Leaflet theming ---------- */
+/* Street tiles are re-tinted dark so the basemap matches the dashboard.
+   Satellite tiles carry no className and stay untouched. */
+body.map-page .resqai-tiles-street {
+  filter: invert(1) hue-rotate(190deg) brightness(.93) contrast(.88) saturate(.5);
+}
+
+body.map-page .leaflet-bar { border: 1px solid var(--border-strong); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
+
+body.map-page .leaflet-bar a,
+body.map-page .leaflet-bar a:hover {
+  background-color: var(--bg-panel);
+  color: var(--text-main);
+  border-bottom-color: var(--border-strong);
+}
+
+body.map-page .leaflet-bar a:hover { background-color: var(--bg-hover); }
+
+body.map-page .leaflet-control-attribution {
+  font-size: 10px;
+  color: var(--text-muted);
+  background: rgba(10, 15, 23, .75);
+  border-top-left-radius: 8px;
+}
+
+body.map-page .leaflet-control-attribution a { color: var(--text-secondary); }
+
+body.map-page .leaflet-popup-content-wrapper {
+  color: var(--text-main);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .55);
+}
+
+body.map-page .leaflet-popup-tip { background: var(--bg-panel); border: 1px solid var(--border-strong); }
+body.map-page .leaflet-popup-content { margin: 12px 14px; font-family: var(--font-family); font-size: 12.5px; line-height: 1.45; }
+body.map-page .leaflet-container a.leaflet-popup-close-button { color: var(--text-muted); }
+
+body.map-page .map-popup-callout { min-width: 180px; }
+body.map-page .popup-head { display: flex; justify-content: space-between; gap: 14px; margin-bottom: 4px; font-size: 11.5px; }
+body.map-page .popup-mag { font-weight: 700; }
+body.map-page .popup-place { font-size: 13px; font-weight: 600; margin-bottom: 3px; color: var(--text-main); }
+
+/* Earthquake markers */
+body.map-page .gis-map-pin { background: transparent; border: 0; }
+
+body.map-page .symbol-map-marker {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  transition: transform .15s ease;
+}
+
+body.map-page .marker-symbol-box {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 14px;
+  color: #fff;
+  background: var(--tone);
+  border: 2px solid rgba(255, 255, 255, .92);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .55);
+}
+
+body.map-page .marker-critical { --tone: #dc2626; }
+body.map-page .marker-warning  { --tone: #d97706; }
+body.map-page .marker-info     { --tone: #2563eb; }
+body.map-page .marker-success  { --tone: #16a34a; }
+
+body.map-page .symbol-map-marker.is-selected { transform: scale(1.3); z-index: 5; }
+
+body.map-page .symbol-map-marker.is-selected::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  animation: resqaiRing 1.6s infinite ease-out;
+}
+
+@keyframes resqaiRing {
+  0%   { transform: scale(.85); opacity: .9; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+/* ---------- Modal ---------- */
+body.map-page .modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 8, 14, .72);
+  backdrop-filter: blur(4px);
+}
+
+body.map-page .modal-overlay.active,
+body.map-page .modal-overlay.open,
+body.map-page .modal-overlay.show,
+body.map-page .modal-overlay.is-open { display: flex; }
+
+body.map-page .modal-content {
+  width: min(560px, 100%);
+  max-height: min(680px, 100%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
+}
+
+body.map-page .modal-header,
+body.map-page .modal-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+}
+
+body.map-page .modal-header { border-bottom: 1px solid var(--border-color); }
+body.map-page .modal-footer { justify-content: flex-end; border-top: 1px solid var(--border-color); }
+body.map-page .modal-header h3 { font-size: 15px; font-weight: 700; color: var(--text-main); overflow-wrap: anywhere; }
+body.map-page .modal-header h3 i { color: var(--accent); margin-right: 6px; }
+body.map-page .modal-body { flex: 1 1 auto; overflow-y: auto; padding: 16px 18px; }
+
+body.map-page .modal-close-btn {
+  width: 32px; height: 32px; flex: 0 0 32px;
+  display: grid; place-items: center;
+  color: var(--text-secondary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+body.map-page .modal-close-btn:hover { color: var(--text-main); background: var(--bg-hover); }
+
+body.map-page .detail-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+body.map-page .detail-table th,
+body.map-page .detail-table td { padding: 8px 4px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border-subtle); overflow-wrap: anywhere; }
+body.map-page .detail-table th { width: 38%; padding-right: 12px; font-weight: 600; color: var(--text-muted); }
+body.map-page .detail-table td { color: var(--text-main); }
+
+/* Fallback toast (used only when the app's own Toast is unavailable) */
+body.map-page .resqai-toast-stack {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+body.map-page .resqai-toast {
+  display: flex; align-items: center; gap: 10px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 10px 14px;
+  font-size: 12.5px;
+  color: var(--text-main);
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--info);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+}
+
+body.map-page .resqai-toast.success { border-left-color: var(--success); }
+body.map-page .resqai-toast.error { border-left-color: var(--danger); }
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+/* Large laptops / tablets landscape: icon-only application rail */
+@media (min-width: 901px) and (max-width: 1200px) {
+  body.map-page { --sidebar-width: 72px; }
+  body.map-page .sidebar-header { justify-content: center; padding: 0; }
+  body.map-page .brand-info,
+  body.map-page .nav-item span,
+  body.map-page .status-info,
+  body.map-page .user-meta { display: none; }
+  body.map-page .sidebar-nav { align-items: center; padding: 14px 10px; }
+  body.map-page .nav-item { justify-content: center; width: 48px; height: 44px; padding: 0; }
+  body.map-page .nav-item.active::before { left: -10px; }
+  body.map-page .sidebar-footer { display: grid; place-items: center; padding: 14px 0; }
+  body.map-page .system-status-box { padding: 12px; }
+  body.map-page .map-page-wrapper { grid-template-columns: minmax(310px, 40%) minmax(0, 1fr); }
+  body.map-page .map-control-title span { display: none; }
+  body.map-page .user-profile { padding-left: 0; border-left: 0; }
+}
+
+/* Very wide desktops: keep the panel in the 32-38% band */
+@media (min-width: 1700px) {
+  body.map-page .map-page-wrapper { grid-template-columns: minmax(420px, 33%) minmax(0, 1fr); }
+}
+
+/* Tablet portrait + mobile: navigation drawer, stacked workspace */
+@media (max-width: 900px) {
+  body.map-page .mobile-nav-toggle { display: grid; }
+  body.map-page .page-breadcrumb,
+  body.map-page .user-meta { display: none; }
+  body.map-page .user-profile { padding-left: 0; border-left: 0; }
+
+  body.map-page .sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: min(280px, 84vw);
+    flex-basis: auto;
+    transform: translateX(-102%);
+    visibility: hidden;
+    box-shadow: none;
+    transition: transform .25s ease, visibility 0s linear .25s;
+  }
+
+  body.map-page.nav-open .sidebar {
+    transform: none;
+    visibility: visible;
+    box-shadow: 14px 0 40px rgba(0, 0, 0, .55);
+    transition: transform .25s ease, visibility 0s;
+  }
+
+  body.map-page .nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 850;
+    background: rgba(4, 8, 14, .66);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .25s ease, visibility .25s ease;
+  }
+
+  body.map-page.nav-open .nav-backdrop { opacity: 1; visibility: visible; }
+
+  body.map-page .content-body { overflow-y: auto; overflow-x: hidden; padding: 12px; -webkit-overflow-scrolling: touch; }
+
+  body.map-page .map-page-wrapper {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    height: auto;
+    gap: 12px;
+  }
+
+  body.map-page .map-stage {
+    grid-column: 1;
+    grid-row: 1;
+    height: clamp(480px, 78dvh, 760px);
+  }
+
+  body.map-page .gis-results { grid-column: 1; grid-row: 2; overflow: visible; }
+  body.map-page .gis-tab-panels { overflow: visible; }
+}
+
+@media (max-width: 640px) {
+  body.map-page .top-navbar { padding: 0 12px; }
+  body.map-page .live-time-badge { padding: 0 9px; font-size: 11px; }
+  body.map-page .live-time-badge i { display: none; }
+  body.map-page .page-title-group h1 { font-size: 15px; }
+  body.map-page .map-toolbar { padding: 8px 10px; }
+  body.map-page .map-legend { top: 8px; right: 8px; padding: 6px 10px; }
+  body.map-page .map-legend:not([open]) ul { display: none; }
+  body.map-page .gis-panel-heading { flex-wrap: wrap; padding: 14px 14px 0; }
+  body.map-page .gis-simulation-notice { margin: 10px 14px 0; }
+  body.map-page .gis-kpis { padding: 12px 14px 0; }
+  body.map-page .gis-tabs { margin: 14px 14px 0; }
+  body.map-page .gis-tab { font-size: 12px; gap: 5px; }
+  body.map-page .gis-tab-panels { padding: 12px 14px 16px; }
+  body.map-page .gis-summary-card { padding: 9px 9px 10px; }
+  body.map-page .gis-summary-card p { font-size: 21px; }
+  body.map-page .map-statusbar { padding: 8px 10px; align-items: flex-start; }
+  body.map-page #gis-planning-status { white-space: normal; line-height: 1.4; align-items: flex-start; }
+  body.map-page #gis-planning-status::before { margin-top: 5px; }
+}
+
+@media (max-width: 480px) {
+  body.map-page .top-right .live-time-badge { display: none; }
+  body.map-page .incident-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Toolbar adapts to the width of the map column itself, not the viewport. */
+@container mapstage (max-width: 860px) {
+  body.map-page .map-control-title { display: none; }
+  body.map-page .map-toolbar-controls { width: 100%; margin-left: 0; justify-content: flex-start; }
+}
+
+@container mapstage (max-width: 640px) {
+  body.map-page .map-toolbar { padding: 8px 10px; }
+  body.map-page .map-toolbar-controls { justify-content: stretch; }
+  body.map-page .map-magnitude-control { flex: 1 1 100%; }
+  body.map-page .map-magnitude-control input[type="range"] { flex: 1 1 auto; width: auto; }
+  body.map-page .map-toolbar-controls > .btn { flex: 1 1 0; padding: 0 8px; }
+  body.map-page #run-gis-planning { flex: 1 1 100%; order: 4; }
+  body.map-page #map-layer-toggle { order: 2; }
+  body.map-page #reset-map-view { order: 3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.map-page *, body.map-page *::before, body.map-page *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}

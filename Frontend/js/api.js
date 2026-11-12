@@ -8,7 +8,7 @@ const API_CONFIG = {
   baseUrl:
     localStorage.getItem('resqai_api_url') ||
     'http://127.0.0.1:8000/api/v1',
-  timeoutMs: 10000
+  timeoutMs: 30000
 };
 
 const ResQAPI = {
@@ -67,6 +67,71 @@ const ResQAPI = {
     }
 
     return data;
+  },
+  
+  async getDigitalTwinState() {
+    const response = await this.fetchWithTimeout(
+      `${API_CONFIG.baseUrl}/digital-twin/state`
+    );
+
+    if (!response.ok) {
+      const detail = await response.text();
+      throw new Error(
+        `Digital Twin API failed: HTTP ${response.status} - ${detail}`
+      );
+    }
+
+    return await response.json();
+  },
+
+  /**
+   * GIS Planning API: POST /api/v1/gis/plan
+   * Accepts a unified Digital Twin state.
+   */
+  async getGISPlan(twinState) {
+    const response = await this.fetchWithTimeout(
+      `${API_CONFIG.baseUrl}/gis/plan`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(twinState)
+      }
+    );
+
+    if (!response.ok) {
+      const detail = await response.text();
+      throw new Error(`GIS planning API failed: HTTP ${response.status} - ${detail}`);
+    }
+
+    return await response.json();
+  },
+
+    /**
+   * OSM GIS Planning API: POST /api/v1/gis/osm-plan
+   * Generates routes using OpenStreetMap and optimizes resources.
+   */
+  async getOSMGISPlan(twinState) {
+    const response = await this.fetchWithTimeout(
+      `${API_CONFIG.baseUrl}/gis/osm-plan`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(twinState)
+      }
+    );
+
+    if (!response.ok) {
+      const detail = await response.text();
+      throw new Error(
+        `OSM GIS planning API failed: HTTP ${response.status} - ${detail}`
+      );
+    }
+
+    return await response.json();
   },
 
   async fetchWithTimeout(resource, options = {}) {

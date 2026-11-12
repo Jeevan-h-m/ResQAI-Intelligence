@@ -25,20 +25,31 @@ def allocate_resources(resources: list[dict], demands: list[dict],
     total_possible_cost = 0
 
     for ri, resource in enumerate(resources):
+
+        # Only allocate resources that are currently available.
+        if resource.get("status", "available") != "available":
+            continue
+
         for di, demand in enumerate(demands):
             if resource["resource_type"] != demand["resource_type"]:
                 continue
+
             key = (resource["location_id"], demand["zone_id"])
+
             if key not in travel_costs:
                 continue
+
             cost = int(travel_costs[key])
+
             if cost < 0:
                 raise ValueError("travel costs must be non-negative")
-            eligible.append((ri, di, cost))
-            total_possible_cost += cost * min(
-                int(resource["available_quantity"]), int(demand["required_quantity"])
-            )
 
+            eligible.append((ri, di, cost))
+
+            total_possible_cost += cost * min(
+                int(resource["available_quantity"]),
+                int(demand["required_quantity"])
+            )
     # A reward larger than every possible aggregate travel cost gives lexicographic
     # behavior: priority-weighted fulfillment first, travel cost second.
     reward_unit = total_possible_cost + 1
