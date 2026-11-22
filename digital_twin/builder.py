@@ -3,6 +3,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 from database.earthquake_repository import get_earthquakes
+from digital_twin.osm_closures import load_osm_closures
 
 
 # Locate the project root.
@@ -99,6 +100,8 @@ def build_twin_state():
         },
         "disaster_events": disaster_events,
         "road_network": road_network,
+        # These closures refer to OSM physical segments, not simulated ROAD IDs.
+        "osm_road_closures": load_osm_closures(),
         "locations": locations["locations"],
         "resources": resources["resources"],
         "resource_requirements": requirements[

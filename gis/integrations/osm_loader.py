@@ -89,7 +89,40 @@ def load_osm_road_network(
         distance_km = distance_m / 1000.0
         travel_time_min = travel_time_seconds / 60.0
 
-        road_id = str(data.get("osmid", f"{from_node}-{to_node}-{key}"))
+        # A way ID alone is not unique: one OSM way can contain many edges.
+        # Include the canonical endpoint pair so each physical segment has a
+        # stable identifier. Canonical endpoints also let a closure affect the
+        # reverse-direction edge when OSMnx represents it separately.
+        raw_osmid = data.get("osmid")
+        if isinstance(raw_osmid, (list, tuple, set)):
+            way_id = ",".join(sorted(str(value) for value in raw_osmid))
+        elif raw_osmid is None:
+            way_id = f"unknown-key-{key}"
+        else:
+            way_id = str(raw_osmid)
+        endpoint_a, endpoint_b = sorted((str(from_node), str(to_node)))
+        road_id = f"osm:{way_id}:{endpoint_a}:{endpoint_b}"
+
+        # Preserve detailed OSM road geometry.
+        osm_geometry = data.get("geometry")
+
+        if osm_geometry is not None:
+            geometry = tuple(
+                (float(lat), float(lon))
+                for lon, lat in osm_geometry.coords
+            )
+        else:
+            # Fallback to the two endpoint coordinates.
+            geometry = (
+                (
+                    road_network.nodes[str(from_node)].latitude,
+                    road_network.nodes[str(from_node)].longitude,
+                ),
+                (
+                    road_network.nodes[str(to_node)].latitude,
+                    road_network.nodes[str(to_node)].longitude,
+                ),
+            )
 
         road_network.add_edge(
             RoadEdge(
@@ -100,6 +133,7 @@ def load_osm_road_network(
                 blocked=False,
                 road_id=road_id,
                 is_bidirectional=False,
+                geometry=geometry,
             )
         )
 
