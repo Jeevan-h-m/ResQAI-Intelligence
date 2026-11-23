@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from datetime import datetime, timezone
-
+import mysql.connector
 from database.earthquake_repository import get_earthquakes
 from digital_twin.osm_closures import load_osm_closures
 
@@ -95,7 +95,20 @@ def build_twin_state():
     )
 
     # Load earthquake events from MySQL.
-    disaster_events = load_earthquake_events()
+    warnings = []
+
+    try:
+        disaster_events = load_earthquake_events()
+
+    except mysql.connector.Error as exc:
+        disaster_events = []
+
+        warnings.append(
+            "Earthquake events are temporarily unavailable "
+            "because the database could not be reached."
+        )
+
+        print(f"Digital Twin database warning: {exc}")
 
     current_time = datetime.now(timezone.utc).isoformat()
 
@@ -108,6 +121,7 @@ def build_twin_state():
         },
         "disaster_events": disaster_events,
         "road_network": road_network,
+        "warnings": warnings,
         # These closures refer to OSM physical segments, not simulated ROAD IDs.
         "osm_road_closures": load_osm_closures(),
         "locations": locations["locations"],

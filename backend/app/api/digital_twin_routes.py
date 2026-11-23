@@ -20,7 +20,7 @@ def get_digital_twin_state():
     try:
         state = build_twin_state()
 
-        errors = validate_twin_state(state)
+        errors, validation_warnings = validate_twin_state(state)
 
         if errors:
             raise HTTPException(
@@ -30,9 +30,8 @@ def get_digital_twin_state():
                     "errors": errors,
                 },
             )
-
+        state.setdefault("warnings", []).extend(validation_warnings)
         return state
-
     except HTTPException:
         raise
 
