@@ -1682,7 +1682,7 @@ body.map-page .map-active-count strong { color: var(--success); font-variant-num
 /* Street tiles are re-tinted dark so the basemap matches the dashboard.
    Satellite tiles carry no className and stay untouched. */
 body.map-page .resqai-tiles-street {
-  filter: invert(1) hue-rotate(190deg) brightness(.93) contrast(.88) saturate(.5);
+  filter: none;
 }
 
 body.map-page .leaflet-bar { border: 1px solid var(--border-strong); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }

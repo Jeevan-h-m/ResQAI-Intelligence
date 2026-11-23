@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException
 
 from digital_twin.builder import build_twin_state
 from digital_twin.validator import validate_twin_state
+from digital_twin.osm_closures import set_osm_segment_blocked
 
 
 router = APIRouter(
@@ -42,3 +43,28 @@ def get_digital_twin_state():
             status_code=500,
             detail=f"Unable to build Digital Twin state: {type(exc).__name__}: {exc}",
         ) from exc
+
+@router.post("/roads/block")
+def block_osm_road(payload: dict):
+    """Mark one exact OSM road segment as blocked in the Digital Twin."""
+    segment_id = payload.get("segment_id") if isinstance(payload, dict) else None
+    try:
+        state = set_osm_segment_blocked(segment_id, True)
+        return {"status": "blocked", "segment_id": segment_id, **state}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.post("/roads/unblock")
+def unblock_osm_road(payload: dict):
+    """Remove one exact OSM road-segment closure from the Digital Twin."""
+    segment_id = payload.get("segment_id") if isinstance(payload, dict) else None
+    try:
+        state = set_osm_segment_blocked(segment_id, False)
+        return {"status": "open", "segment_id": segment_id, **state}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc

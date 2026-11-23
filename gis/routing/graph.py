@@ -33,7 +33,8 @@ class RoadEdge:
     blocked: bool = False
     road_id: Optional[str] = None
     is_bidirectional: Optional[bool] = None
-
+    geometry: tuple[tuple[float, float], ...] = ()
+    
     def __post_init__(self) -> None:
         if self.from_node == self.to_node:
             raise ValueError("Self-loop road edges are not supported")
@@ -76,6 +77,30 @@ class RoadNetwork:
                 graph[edge.to_node].append((edge.from_node, cost))
         return graph
 
+    def adjacency_with_edge_indices(
+        self, metric: CostMetric
+    ) -> Dict[str, List[tuple[str, float, int]]]:
+        """Return neighbors with the exact RoadNetwork.edges index."""
+        if metric not in ("distance_km", "travel_time_min"):
+            raise ValueError(f"Unsupported cost metric: {metric}")
+
+        graph: Dict[str, List[tuple[str, float, int]]] = {
+            node_id: [] for node_id in self.nodes
+        }
+        for edge_index, edge in enumerate(self.edges):
+            if edge.blocked:
+                continue
+            cost = getattr(edge, metric)
+            graph[edge.from_node].append((edge.to_node, cost, edge_index))
+            is_bidir = (
+                self.bidirectional
+                if edge.is_bidirectional is None
+                else edge.is_bidirectional
+            )
+            if is_bidir:
+                graph[edge.to_node].append((edge.from_node, cost, edge_index))
+        return graph
+
     def set_road_blocked(self, road_id: str, blocked: bool = True) -> int:
         """Update every edge matching road_id; returns number of edges updated."""
         changed = 0
@@ -85,7 +110,8 @@ class RoadNetwork:
                 updated.append(RoadEdge(
                     edge.from_node, edge.to_node, edge.distance_km,
                     edge.travel_time_min, blocked, edge.road_id,
-                    edge.is_bidirectional
+                    edge.is_bidirectional,
+                    edge.geometry,
                 ))
                 changed += 1
             else:

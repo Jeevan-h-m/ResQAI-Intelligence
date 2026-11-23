@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import heapq
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Dict, List, Literal, Optional
 
 from .graph import CostMetric, RoadNetwork
@@ -16,6 +16,7 @@ class RouteResult:
     total_cost: float
     metric: CostMetric
     message: str = ""
+    edge_indices: List[int] = field(default_factory=list)
 
     def as_dict(self) -> dict:
         return {
@@ -24,6 +25,7 @@ class RouteResult:
             "total_cost": round(self.total_cost, 6) if self.found else None,
             "metric": self.metric,
             "message": self.message,
+            "edge_indices": self.edge_indices,
         }
 
 
@@ -64,7 +66,7 @@ def astar_route(
     if start == goal:
         return RouteResult(True, [start], 0.0, metric, "Start and goal are identical.")
 
-    graph = network.adjacency(metric)
+    graph = network.adjacency_with_edge_indices(metric)
     goal_node = network.nodes[goal]
 
     def heuristic(node_id: str) -> float:
@@ -80,6 +82,7 @@ def astar_route(
     open_heap = [(heuristic(start), 0.0, start)]
     best_cost: Dict[str, float] = {start: 0.0}
     parent: Dict[str, Optional[str]] = {start: None}
+    parent_edge: Dict[str, Optional[int]] = {start: None}
     closed = set()
 
     while open_heap:
@@ -90,19 +93,28 @@ def astar_route(
             continue
         if current == goal:
             path = []
+            edge_indices = []
             node: Optional[str] = goal
             while node is not None:
                 path.append(node)
+                selected_edge = parent_edge[node]
+                if selected_edge is not None:
+                    edge_indices.append(selected_edge)
                 node = parent[node]
             path.reverse()
-            return RouteResult(True, path, best_cost[goal], metric, "Route found.")
+            edge_indices.reverse()
+            return RouteResult(
+                True, path, best_cost[goal], metric,
+                "Route found.", edge_indices
+            )
 
         closed.add(current)
-        for neighbor, edge_cost in graph[current]:
+        for neighbor, edge_cost, edge_index in graph[current]:
             candidate = best_cost[current] + edge_cost
             if candidate < best_cost.get(neighbor, math.inf):
                 best_cost[neighbor] = candidate
                 parent[neighbor] = current
+                parent_edge[neighbor] = edge_index
                 closed.discard(neighbor)
                 heapq.heappush(open_heap, (candidate + heuristic(neighbor), candidate, neighbor))
 

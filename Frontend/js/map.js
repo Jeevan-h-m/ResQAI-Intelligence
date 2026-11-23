@@ -289,7 +289,7 @@ function drawGISRoutes(plan, twinState) {
         }).bindPopup(
             `<strong>OSM GIS Route</strong><br>` +
             `${safeText(routeName)}` +
-            `<br>Travel time: ${safeText(route.total_cost)} min`
+            `<br>Travel time: ${Number(route.total_cost).toFixed(2)} min`
         ).addTo(routeLayer);
 
         window.resqaiRouteLines[routeName] = line;
@@ -429,7 +429,7 @@ function renderGISPlanningResults(plan) {
         const item = el('button', `gis-item${found ? '' : ' is-failed'}`);
         item.type = 'button';
         item.setAttribute('aria-label', found
-            ? `${pretty}: ${route.total_cost} min. Show on map.`
+            ? `${pretty}: ${Number(route.total_cost).toFixed(2)} min. Show on map.`
             : `${pretty}: No valid route`);
 
         const main = el('div', 'gis-item-main');
@@ -438,7 +438,7 @@ function renderGISPlanningResults(plan) {
         if (names.length === 2) main.appendChild(el('div', 'gis-item-sub', `${names[0]} → ${names[1]}`));
 
         const chip = el('span', `chip ${found ? 'ok' : 'bad'}`,
-            found ? `${route.total_cost} min` : 'No valid route');
+            found ? `${Number(route.total_cost).toFixed(2)} min` : 'No valid route');
 
         item.append(main, chip);
         if (found) item.addEventListener('click', () => focusRoute(routeName));
