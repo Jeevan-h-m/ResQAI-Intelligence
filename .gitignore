@@ -25,3 +25,5 @@ Thumbs.db
 *.egg-info/
 # OpenStreetMap local cache
 data/osm_cache/
+data/runtime/
+

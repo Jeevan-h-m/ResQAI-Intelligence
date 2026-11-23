@@ -16,16 +16,22 @@ sample_earthquake = {
     "source_url": "https://example.com/test-event",
 }
 
-try:
-    affected_rows = upsert_earthquakes([sample_earthquake])
-    print(f"Insert/update successful. Affected rows: {affected_rows}")
 
-    earthquakes = get_earthquakes(limit=10)
+def main():
+    try:
+        affected_rows = upsert_earthquakes([sample_earthquake])
+        print(f"Insert/update successful. Affected rows: {affected_rows}")
 
-    print("\nStored earthquakes:")
+        earthquakes = get_earthquakes(limit=10)
 
-    for earthquake in earthquakes:
-        print(earthquake)
+        print("\nStored earthquakes:")
 
-except Exception as error:
-    print("Test failed:", error)
+        for earthquake in earthquakes:
+            print(earthquake)
+
+    except Exception as error:
+        print("Test failed:", error)
+
+
+if __name__ == "__main__":
+    main()

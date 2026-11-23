@@ -7,6 +7,7 @@ from typing import Optional
 
 import osmnx as ox
 
+from gis.integrations.location_mapper import haversine_distance_m
 from gis.routing.graph import RoadEdge, RoadNetwork, RoadNode
 
 
@@ -51,12 +52,17 @@ def load_osm_road_network(
         ox.settings.cache_folder = cache_dir
 
     # Download the road network around the selected coordinates.
-    graph = ox.graph_from_point(
-        (latitude, longitude),
-        dist=radius_m,
-        network_type=network_type,
-        simplify=True,
-    )
+    try:
+        graph = ox.graph_from_point(
+            (latitude, longitude),
+            dist=radius_m,
+            network_type=network_type,
+            simplify=True,
+        )
+    except Exception as exc:
+        raise RuntimeError(
+            f"OpenStreetMap road network unavailable near ({latitude:.4f}, {longitude:.4f}): {exc}"
+        ) from exc
 
     # Calculate edge lengths and estimated travel times.
     graph = ox.add_edge_speeds(
@@ -77,6 +83,18 @@ def load_osm_road_network(
                 name=str(data.get("name", "")) or None,
             )
         )
+
+    # Verify the loaded/cached network actually covers the requested coordinates.
+    if road_network.nodes:
+        min_dist_m = min(
+            haversine_distance_m(latitude, longitude, n.latitude, n.longitude)
+            for n in road_network.nodes.values()
+        )
+        if min_dist_m > max(float(radius_m) * 1.5, 5_000.0):
+            raise ValueError(
+                f"Loaded OSM network does not cover ({latitude:.4f}, {longitude:.4f}); "
+                f"nearest node is {min_dist_m:.0f} m away."
+            )
 
     # Convert OSM edges into ResQAI RoadEdge objects.
     for from_node, to_node, key, data in graph.edges(keys=True, data=True):

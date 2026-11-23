@@ -1,0 +1,19 @@
+{
+  "source_event_id": "us6000u30x",
+  "event_id": "us6000u30x",
+  "magnitude": 4.6,
+  "place": "88 km SSW of Uyuni, Bolivia",
+  "depth_km": 189.462,
+  "event_time": "2026-10-17T16:52:45Z",
+  "latitude": -21.1752,
+  "longitude": -67.2144,
+  "data_source": "USGS",
+  "source_updated_at": "2026-10-17T18:26:00Z",
+  "event_status": "reviewed",
+  "source_url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000u30x",
+  "data_notes": {
+    "earthquake_metadata": "Based on event details shown by the user.",
+    "facilities_resources_and_demand": "Synthetic demonstration data; not verified real-world emergency inventory.",
+    "road_network": "Not included. Use the application's OpenStreetMap integration."
+  }
+}

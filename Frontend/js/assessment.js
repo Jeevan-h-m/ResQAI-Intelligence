@@ -292,3 +292,102 @@ function renderAssessmentPageList() {
 
   }).join('');
 }
+
+/* ==========================================================================
+   Integrated Assessment, Agentic AI & Human Approval Gate
+   ========================================================================== */
+
+let latestApprovalId = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+  initIntegratedAssessmentAndAgent();
+});
+
+async function initIntegratedAssessmentAndAgent() {
+  try {
+    const [integrated, approvals] = await Promise.all([
+      ResQAPI.getIntegratedAssessment().catch(() => null),
+      ResQAPI.getApprovals().catch(() => ({ approvals: [] })),
+    ]);
+
+    const sevEl = document.getElementById('kpi-max-severity');
+    const placeEl = document.getElementById('kpi-max-place');
+    const radEl = document.getElementById('kpi-impact-radius');
+    const srcEl = document.getElementById('kpi-data-source');
+    const zonesEl = document.getElementById('kpi-affected-zones');
+    const aprEl = document.getElementById('kpi-approval-status');
+    const aprSubEl = document.getElementById('kpi-approval-sub');
+
+    if (integrated) {
+      if (sevEl) sevEl.textContent = integrated.magnitude != null ? `${integrated.magnitude} Mw (${integrated.severity})` : integrated.severity;
+      if (placeEl) placeEl.textContent = integrated.event_location?.place || 'Location unavailable';
+      if (radEl) radEl.textContent = `${integrated.impact_radius_km} km`;
+      if (srcEl) srcEl.textContent = `Source: ${integrated.data_source}`;
+      if (zonesEl) zonesEl.textContent = String((integrated.affected_zones || []).length);
+    }
+
+    const latestApproval = (approvals?.approvals || [])[0];
+    if (latestApproval && aprEl) {
+      latestApprovalId = latestApproval.approval_id;
+      aprEl.textContent = latestApproval.status.toUpperCase();
+      if (aprSubEl) aprSubEl.textContent = `${latestApproval.approval_id} (${latestApproval.operator_id || 'pending operator'})`;
+    }
+  } catch (err) {
+    console.error('Integrated assessment init error:', err);
+  }
+
+  const runBtn = document.getElementById('btn-run-agent');
+  const approveBtn = document.getElementById('btn-approve-rec');
+  const rejectBtn = document.getElementById('btn-reject-rec');
+
+  if (runBtn) {
+    runBtn.addEventListener('click', async () => {
+      runBtn.disabled = true;
+      const outEl = document.getElementById('agent-recommendation-output');
+      const controlsEl = document.getElementById('agent-approval-controls');
+      if (outEl) outEl.textContent = 'Running agentic workflow (GIS routing + OR-Tools optimization)...';
+      try {
+        const result = await ResQAPI.runAgentWorkflow({});
+        latestApprovalId = result.approval?.approval_id || null;
+        if (outEl) {
+          outEl.innerHTML = `
+            <div><strong>Run ID:</strong> <span class="mono">${escapeHTML(result.run_id)}</span> | <strong>Mode:</strong> ${escapeHTML(result.agent_mode)} | <strong>Status:</strong> ${escapeHTML(result.status)}</div>
+            <div style="margin-top:6px;">${escapeHTML(result.recommendation?.summary || '')}</div>
+            <div style="margin-top:6px; font-size:12px;">Approval Gate: <strong>${escapeHTML(result.approval?.status || 'proposed')}</strong> (${escapeHTML(latestApprovalId || 'N/A')})</div>
+          `;
+        }
+        if (controlsEl && latestApprovalId) controlsEl.style.display = 'flex';
+        const aprEl = document.getElementById('kpi-approval-status');
+        if (aprEl && result.approval?.status) aprEl.textContent = result.approval.status.toUpperCase();
+        Toast.show('Agentic recommendation generated. Awaiting human approval.', 'info');
+      } catch (err) {
+        if (outEl) outEl.textContent = `Agent run failed: ${err.message}`;
+        Toast.show(`Agent run failed: ${err.message}`, 'danger');
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+  }
+
+  async function handleDecision(isApprove) {
+    if (!latestApprovalId) return;
+    const comments = document.getElementById('approval-comments')?.value || '';
+    try {
+      const updated = isApprove
+        ? await ResQAPI.approveRecommendation(latestApprovalId, { comments })
+        : await ResQAPI.rejectRecommendation(latestApprovalId, { comments });
+      const aprEl = document.getElementById('kpi-approval-status');
+      const aprSubEl = document.getElementById('kpi-approval-sub');
+      if (aprEl) aprEl.textContent = updated.status.toUpperCase();
+      if (aprSubEl) aprSubEl.textContent = `${updated.approval_id} by ${updated.operator_id}`;
+      const controlsEl = document.getElementById('agent-approval-controls');
+      if (controlsEl) controlsEl.style.display = 'none';
+      Toast.show(`Recommendation ${updated.status} and persisted to audit log.`, isApprove ? 'success' : 'info');
+    } catch (err) {
+      Toast.show(`Approval decision failed: ${err.message}`, 'danger');
+    }
+  }
+
+  if (approveBtn) approveBtn.addEventListener('click', () => handleDecision(true));
+  if (rejectBtn) rejectBtn.addEventListener('click', () => handleDecision(false));
+}

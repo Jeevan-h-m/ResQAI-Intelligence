@@ -289,6 +289,7 @@ def build_osm_response_plan(
     fallback_speed_kmh: float = 30.0,
     cache_dir: str | None = "data/osm_cache",
     max_snap_distance_m: float | None = None,
+    mark_unreachable_out_of_range: bool = False,
     unified_payload: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build a response plan using OpenStreetMap roads, A*, and OR-Tools."""
@@ -355,6 +356,7 @@ def build_osm_response_plan(
         locations=locations,
         network=network,
         max_snap_distance_m=max_snap_distance_m,
+        mark_out_of_range=mark_unreachable_out_of_range,
     )
     locations_by_id = {
         str(location["location_id"]): location
@@ -386,31 +388,53 @@ def build_osm_response_plan(
             )
 
             if route_key not in route_details:
-                route = router.get_route(
-                    source["node_id"],
-                    target["node_id"],
-                    "travel_time_min",
-                )
+                if (
+                    not source.get("osm_reachable", True)
+                    or not target.get("osm_reachable", True)
+                    or source.get("node_id") is None
+                    or target.get("node_id") is None
+                ):
+                    reason = (
+                        source.get("reachability_reason")
+                        or target.get("reachability_reason")
+                        or "Location is outside the downloaded OSM road network."
+                    )
+                    route = {
+                        "found": False,
+                        "path": [],
+                        "total_cost": None,
+                        "metric": "travel_time_min",
+                        "message": f"Unreachable: {reason}",
+                        "coordinates": [],
+                        "road_segments": [],
+                        "travel_time_seconds": None,
+                    }
+                else:
+                    route = router.get_route(
+                        source["node_id"],
+                        target["node_id"],
+                        "travel_time_min",
+                    )
 
-                route["coordinates"] = (
-                    _get_osm_route_geometry(
-                        route["path"], route.get("edge_indices", []), network
+                    route["coordinates"] = (
+                        _get_osm_route_geometry(
+                            route["path"], route.get("edge_indices", []), network
+                        )
+                        if route["found"]
+                        else []
                     )
-                    if route["found"]
-                    else []
-                )
-                route["road_segments"] = (
-                    _route_segment_details(
-                        route["path"], route.get("edge_indices", []), network
+                    route["road_segments"] = (
+                        _route_segment_details(
+                            route["path"], route.get("edge_indices", []), network
+                        )
+                        if route["found"]
+                        else []
                     )
-                    if route["found"]
-                    else []
-                )
-                route["travel_time_seconds"] = (
-                    round(float(route["total_cost"]) * 60)
-                    if route["found"]
-                    else None
-                )
+                    route["travel_time_seconds"] = (
+                        round(float(route["total_cost"]) * 60)
+                        if route["found"]
+                        else None
+                    )
                 route_details[route_key] = route
 
             route = route_details[route_key]
@@ -441,6 +465,11 @@ def build_osm_response_plan(
             "radius_m": radius_m,
         },
         "mapped_locations": mapped_locations,
+        "out_of_network_locations": [
+            loc["location_id"]
+            for loc in mapped_locations
+            if not loc.get("osm_reachable", True)
+        ],
 
         # Closures successfully applied to the current OSM graph.
         "blocked_osm_segments": applied_closures,

@@ -1,0 +1,14 @@
+{
+  "data_source": "USGS",
+  "source_event_id": "tx2026waxmhq",
+  "magnitude": 2.8,
+  "place": "15 km E of Pearsall, Texas",
+  "latitude": 28.876,
+  "longitude": -98.938,
+  "depth_km": 7.154,
+  "event_time": "2026-11-09T02:28:10Z",
+  "source_updated_at": "2026-11-09T03:29:33Z",
+  "event_status": "reviewed",
+  "source_url": "https://earthquake.usgs.gov/earthquakes/eventpage/tx2026waxmhq",
+  "data_status": "real_usgs_event_for_test_context"
+}

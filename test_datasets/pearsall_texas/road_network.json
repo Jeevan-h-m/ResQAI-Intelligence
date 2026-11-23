@@ -1,0 +1,324 @@
+{
+  "network_name": "Pearsall / Frio County illustrative GIS test network",
+  "routing_source": "Synthetic sample network (not OSM; edges are illustrative, not verified road alignments)",
+  "nodes": [
+    {
+      "node_id": "N_EPICENTER",
+      "latitude": 28.876,
+      "longitude": -98.938
+    },
+    {
+      "node_id": "N_EAST_ACCESS",
+      "latitude": 28.878,
+      "longitude": -98.925
+    },
+    {
+      "node_id": "N_RURAL_JCT",
+      "latitude": 28.884,
+      "longitude": -98.91
+    },
+    {
+      "node_id": "N_PEARLSALL_EAST",
+      "latitude": 28.89,
+      "longitude": -98.895
+    },
+    {
+      "node_id": "N_PEARLSALL_CENTER",
+      "latitude": 28.89,
+      "longitude": -99.095
+    },
+    {
+      "node_id": "N_PEARLSALL_EMS",
+      "latitude": 28.895,
+      "longitude": -99.088
+    },
+    {
+      "node_id": "N_PEARLSALL_CLINIC",
+      "latitude": 28.882,
+      "longitude": -99.092
+    },
+    {
+      "node_id": "N_PEARLSALL_SHELTER",
+      "latitude": 28.9,
+      "longitude": -99.08
+    },
+    {
+      "node_id": "N_DILLEY_JCT",
+      "latitude": 28.67,
+      "longitude": -99.17
+    },
+    {
+      "node_id": "N_DILLEY_EMS",
+      "latitude": 28.67,
+      "longitude": -99.17
+    },
+    {
+      "node_id": "N_DILLEY_CLINIC",
+      "latitude": 28.672,
+      "longitude": -99.168
+    },
+    {
+      "node_id": "N_COTULLA_JCT",
+      "latitude": 28.44,
+      "longitude": -99.235
+    },
+    {
+      "node_id": "N_COTULLA_HOSP",
+      "latitude": 28.438,
+      "longitude": -99.235
+    },
+    {
+      "node_id": "N_DEVINE_JCT",
+      "latitude": 29.14,
+      "longitude": -98.905
+    },
+    {
+      "node_id": "N_DEVINE_EMS",
+      "latitude": 29.142,
+      "longitude": -98.902
+    },
+    {
+      "node_id": "N_LYTLE_JCT",
+      "latitude": 29.233,
+      "longitude": -98.796
+    },
+    {
+      "node_id": "N_LYTLE_HOSP",
+      "latitude": 29.231,
+      "longitude": -98.798
+    },
+    {
+      "node_id": "N_WEST_RURAL_DEPOT",
+      "latitude": 28.85,
+      "longitude": -99.02
+    },
+    {
+      "node_id": "N_NORTH_RURAL_SHELTER",
+      "latitude": 28.98,
+      "longitude": -98.9
+    },
+    {
+      "node_id": "N_SOUTH_RURAL_SHELTER",
+      "latitude": 28.76,
+      "longitude": -98.96
+    }
+  ],
+  "roads": [
+    {
+      "road_id": "TX_SIM_001",
+      "from_node": "N_EPICENTER",
+      "to_node": "N_EAST_ACCESS",
+      "distance_km": 1.285,
+      "travel_time_min": 1.71,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_002",
+      "from_node": "N_EAST_ACCESS",
+      "to_node": "N_RURAL_JCT",
+      "distance_km": 1.606,
+      "travel_time_min": 1.93,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_003",
+      "from_node": "N_RURAL_JCT",
+      "to_node": "N_PEARLSALL_EAST",
+      "distance_km": 1.606,
+      "travel_time_min": 1.75,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_004",
+      "from_node": "N_PEARLSALL_EAST",
+      "to_node": "N_PEARLSALL_CENTER",
+      "distance_km": 19.471,
+      "travel_time_min": 21.24,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_005",
+      "from_node": "N_PEARLSALL_CENTER",
+      "to_node": "N_PEARLSALL_EMS",
+      "distance_km": 0.88,
+      "travel_time_min": 2.11,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_006",
+      "from_node": "N_PEARLSALL_CENTER",
+      "to_node": "N_PEARLSALL_CLINIC",
+      "distance_km": 0.936,
+      "travel_time_min": 2.25,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_007",
+      "from_node": "N_PEARLSALL_CENTER",
+      "to_node": "N_PEARLSALL_SHELTER",
+      "distance_km": 1.835,
+      "travel_time_min": 4.4,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_008",
+      "from_node": "N_PEARLSALL_CENTER",
+      "to_node": "N_DILLEY_JCT",
+      "distance_km": 25.532,
+      "travel_time_min": 27.85,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_009",
+      "from_node": "N_DILLEY_JCT",
+      "to_node": "N_DILLEY_EMS",
+      "distance_km": 0.0,
+      "travel_time_min": 0.5,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_010",
+      "from_node": "N_DILLEY_JCT",
+      "to_node": "N_DILLEY_CLINIC",
+      "distance_km": 0.296,
+      "travel_time_min": 0.71,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_011",
+      "from_node": "N_DILLEY_JCT",
+      "to_node": "N_COTULLA_JCT",
+      "distance_km": 26.351,
+      "travel_time_min": 28.75,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_012",
+      "from_node": "N_COTULLA_JCT",
+      "to_node": "N_COTULLA_HOSP",
+      "distance_km": 0.222,
+      "travel_time_min": 0.53,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_013",
+      "from_node": "N_PEARLSALL_CENTER",
+      "to_node": "N_DEVINE_JCT",
+      "distance_km": 33.378,
+      "travel_time_min": 36.41,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_014",
+      "from_node": "N_DEVINE_JCT",
+      "to_node": "N_DEVINE_EMS",
+      "distance_km": 0.367,
+      "travel_time_min": 0.88,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_015",
+      "from_node": "N_DEVINE_JCT",
+      "to_node": "N_LYTLE_JCT",
+      "distance_km": 14.795,
+      "travel_time_min": 16.14,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_016",
+      "from_node": "N_LYTLE_JCT",
+      "to_node": "N_LYTLE_HOSP",
+      "distance_km": 0.295,
+      "travel_time_min": 0.71,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_017",
+      "from_node": "N_PEARLSALL_CENTER",
+      "to_node": "N_WEST_RURAL_DEPOT",
+      "distance_km": 8.551,
+      "travel_time_min": 11.4,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_018",
+      "from_node": "N_WEST_RURAL_DEPOT",
+      "to_node": "N_DILLEY_JCT",
+      "distance_km": 24.787,
+      "travel_time_min": 33.05,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_019",
+      "from_node": "N_EAST_ACCESS",
+      "to_node": "N_NORTH_RURAL_SHELTER",
+      "distance_km": 11.6,
+      "travel_time_min": 15.47,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_020",
+      "from_node": "N_NORTH_RURAL_SHELTER",
+      "to_node": "N_DEVINE_JCT",
+      "distance_km": 17.798,
+      "travel_time_min": 23.73,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_021",
+      "from_node": "N_EPICENTER",
+      "to_node": "N_SOUTH_RURAL_SHELTER",
+      "distance_km": 13.075,
+      "travel_time_min": 19.61,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_022",
+      "from_node": "N_SOUTH_RURAL_SHELTER",
+      "to_node": "N_DILLEY_JCT",
+      "distance_km": 22.794,
+      "travel_time_min": 30.39,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_023",
+      "from_node": "N_RURAL_JCT",
+      "to_node": "N_WEST_RURAL_DEPOT",
+      "distance_km": 11.359,
+      "travel_time_min": 15.15,
+      "status": "open",
+      "is_bidirectional": true
+    },
+    {
+      "road_id": "TX_SIM_024",
+      "from_node": "N_PEARLSALL_EAST",
+      "to_node": "N_NORTH_RURAL_SHELTER",
+      "distance_km": 10.019,
+      "travel_time_min": 13.36,
+      "status": "open",
+      "is_bidirectional": true
+    }
+  ]
+}

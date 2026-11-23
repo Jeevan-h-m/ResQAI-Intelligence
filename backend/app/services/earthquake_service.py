@@ -1,10 +1,42 @@
+from __future__ import annotations
 
+import json
+import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 
-from backend.app.integrations.usgs_client import fetch_earthquakes
+import mysql.connector
+
+from backend.app.config import PROJECT_ROOT, get_settings
+from backend.app.integrations.usgs_client import USGSFetchError, fetch_earthquakes
 from backend.app.schemas.earthquake import Earthquake
-from database.earthquake_repository import upsert_earthquakes
+from backend.app.services.runtime_store import (
+    get_latest_sync_status_local,
+    list_sync_history_local,
+    save_sync_status_local,
+)
 from database.earthquake_repository import get_earthquakes as get_stored_earthquakes
+from database.earthquake_repository import upsert_earthquakes
+from database.repositories import save_sync_status_db
+
+DEMO_EARTHQUAKES_PATH = PROJECT_ROOT / "data" / "simulated" / "demo_earthquakes.json"
+
+
+class DatabaseUnavailableError(RuntimeError):
+    """Raised when a configured database backend cannot be reached."""
+
+
+def mysql_setup_instructions() -> str:
+    settings = get_settings()
+    return (
+        f"Configure MySQL credentials in environment or .env "
+        f"(RESQAI_DB_HOST={settings.db_host}, RESQAI_DB_PORT={settings.db_port}, "
+        f"RESQAI_DB_USER={settings.db_user}, RESQAI_DB_PASSWORD=<password>, "
+        f"RESQAI_DB_NAME={settings.db_name}) and initialize schema via "
+        f"database/schema/schema.sql, or set RESQAI_APP_MODE=offline_demo for "
+        f"offline simulation mode."
+    )
+
 
 def normalize_earthquake(feature: dict) -> Earthquake:
     """Convert one raw USGS GeoJSON feature into our ResQAI format."""
@@ -48,8 +80,27 @@ def normalize_earthquake(feature: dict) -> Earthquake:
     )
 
 
+def get_demo_earthquakes(limit: int = 500) -> list[Earthquake]:
+    """Load clearly labelled simulated drill earthquake fixtures for offline demo mode."""
+    if not DEMO_EARTHQUAKES_PATH.exists():
+        return []
+    payload = json.loads(DEMO_EARTHQUAKES_PATH.read_text(encoding="utf-8"))
+    rows = payload.get("earthquakes", [])
+    earthquakes = []
+    for row in rows[:limit]:
+        earthquakes.append(Earthquake.model_validate(row))
+    return earthquakes
+
+
 def get_earthquakes() -> list[Earthquake]:
-    """Fetch USGS records and normalize valid earthquake features."""
+    """Fetch USGS records and normalize valid earthquake features.
+
+    In explicit offline_demo mode, returns clearly labelled simulated drill fixtures.
+    When USGS is queried and fails, raises USGSFetchError rather than fabricating data.
+    """
+    settings = get_settings()
+    if settings.app_mode == "offline_demo":
+        return get_demo_earthquakes()
 
     feed = fetch_earthquakes()
     earthquakes = []
@@ -61,6 +112,8 @@ def get_earthquakes() -> list[Earthquake]:
             continue
 
     return earthquakes
+
+
 def save_earthquakes_to_database(
     earthquakes: list[Earthquake],
 ) -> int:
@@ -86,26 +139,99 @@ def save_earthquakes_to_database(
     return upsert_earthquakes(records)
 
 
+def _record_sync_attempt(
+    status: str,
+    records_processed: int = 0,
+    records_upserted: int = 0,
+    error_message: str | None = None,
+) -> dict:
+    record = {
+        "sync_id": f"SYNC-{uuid.uuid4().hex[:10].upper()}",
+        "source_name": "USGS",
+        "status": status,
+        "records_processed": records_processed,
+        "records_upserted": records_upserted,
+        "error_message": error_message,
+        "synced_at": datetime.now(timezone.utc).isoformat(),
+    }
+    save_sync_status_local(record)
+    settings = get_settings()
+    if settings.app_mode != "offline_demo":
+        try:
+            save_sync_status_db(record)
+        except mysql.connector.Error:
+            pass
+    return record
 
-def sync_earthquakes_to_database() -> dict:
-    """Fetch validated USGS earthquakes and save them to MySQL."""
 
-    earthquakes = get_earthquakes()
-    affected_rows = save_earthquakes_to_database(earthquakes)
-
+def get_usgs_sync_status() -> dict:
+    """Return latest USGS sync status and recent history without fabricating success."""
+    latest = get_latest_sync_status_local("USGS")
+    history = list_sync_history_local(limit=10)
+    last_success = next((item for item in history if item.get("status") == "success"), None)
     return {
-        "fetched_count": len(earthquakes),
-        "database_affected_rows": affected_rows,
+        "source": "USGS",
+        "latest": latest,
+        "last_successful_sync": last_success["synced_at"] if last_success else None,
+        "history": history,
     }
 
 
+def sync_earthquakes_to_database() -> dict:
+    """Fetch validated USGS earthquakes and save them to MySQL."""
+    settings = get_settings()
+    if settings.app_mode == "offline_demo":
+        msg = (
+            "USGS-to-MySQL sync is disabled in RESQAI_APP_MODE=offline_demo. "
+            + mysql_setup_instructions()
+        )
+        _record_sync_attempt("disabled", error_message=msg)
+        raise DatabaseUnavailableError(msg)
+
+    try:
+        earthquakes = get_earthquakes()
+    except USGSFetchError as exc:
+        _record_sync_attempt("failed", error_message=str(exc))
+        raise
+
+    try:
+        affected_rows = save_earthquakes_to_database(earthquakes)
+    except mysql.connector.Error as exc:
+        msg = f"MySQL unavailable during earthquake sync ({exc}). {mysql_setup_instructions()}"
+        _record_sync_attempt("failed", records_processed=len(earthquakes), error_message=msg)
+        raise DatabaseUnavailableError(msg) from exc
+
+    sync_record = _record_sync_attempt(
+        "success",
+        records_processed=len(earthquakes),
+        records_upserted=affected_rows,
+    )
+    return {
+        "fetched_count": len(earthquakes),
+        "database_affected_rows": affected_rows,
+        "sync_id": sync_record["sync_id"],
+        "synced_at": sync_record["synced_at"],
+    }
+
 
 def get_earthquakes_from_database(
-    limit: int = 500
+    limit: int = 500,
 ) -> list[Earthquake]:
-    """Retrieve stored earthquake records from MySQL."""
+    """Retrieve stored earthquake records from MySQL, or explicit offline demo fixtures."""
+    settings = get_settings()
+    if settings.app_mode == "offline_demo":
+        return get_demo_earthquakes(limit=limit)
 
-    records = get_stored_earthquakes(limit=limit)
+    try:
+        records = get_stored_earthquakes(limit=limit)
+    except mysql.connector.Error as exc:
+        if settings.app_mode == "database" or settings.db_backend == "mysql":
+            raise DatabaseUnavailableError(
+                f"MySQL connection failed ({exc}). {mysql_setup_instructions()}"
+            ) from exc
+        # In auto mode, return clearly labelled simulated drill fixtures rather than crashing.
+        return get_demo_earthquakes(limit=limit)
+
     earthquakes = []
 
     for record in records:

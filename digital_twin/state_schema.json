@@ -21,7 +21,19 @@
         },
         "data_mode": {
           "type": "string",
-          "enum": ["simulated", "live", "mixed"]
+          "enum": ["simulated", "live", "mixed", "offline_demo", "test"]
+        },
+        "section_timestamps": {
+          "type": "object",
+          "properties": {
+            "disaster_events": { "type": ["string", "null"], "format": "date-time" },
+            "road_network": { "type": ["string", "null"], "format": "date-time" },
+            "osm_road_closures": { "type": ["string", "null"], "format": "date-time" },
+            "locations": { "type": ["string", "null"], "format": "date-time" },
+            "resources": { "type": ["string", "null"], "format": "date-time" },
+            "resource_requirements": { "type": ["string", "null"], "format": "date-time" }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -181,6 +193,34 @@
       "additionalProperties": false
     },
 
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+
+    "osm_road_closures": {
+      "type": "object",
+      "properties": {
+        "blocked_segment_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "updated_at": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "blocked_segment_ids",
+        "updated_at"
+      ],
+      "additionalProperties": false
+    },
+
     "locations": {
       "type": "array",
       "items": {
@@ -196,7 +236,7 @@
             "type": "string"
           },
           "node_id": {
-            "type": "string"
+            "type": ["string", "null"]
           },
           "latitude": {
             "type": "number",
@@ -253,6 +293,9 @@
           },
           "unit": {
             "type": "string"
+          },
+          "quantity_source": {
+            "type": ["string", "null"]
           }
         },
         "required": [
@@ -289,6 +332,9 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 5
+          },
+          "quantity_source": {
+            "type": ["string", "null"]
           }
         },
         "required": [
@@ -307,6 +353,8 @@
     "metadata",
     "disaster_events",
     "road_network",
+    "warnings",
+    "osm_road_closures",
     "locations",
     "resources",
     "resource_requirements"

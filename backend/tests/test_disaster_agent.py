@@ -25,6 +25,7 @@ def make_earthquake(
         source_updated_at=None,
         event_status="reviewed",
         source_url="https://earthquake.usgs.gov/",
+        data_source="TEST",
     )
 
 

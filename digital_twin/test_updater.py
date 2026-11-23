@@ -1,3 +1,9 @@
+import pytest
+from copy import deepcopy
+from unittest.mock import patch
+
+from digital_twin import updater
+
 from digital_twin.updater import (
     initialize_state,
     get_current_state
@@ -8,6 +14,69 @@ from digital_twin.updater import add_disaster_event
 from digital_twin.updater import update_disaster_event
 from digital_twin.updater import refresh_state
 
+@pytest.fixture(autouse=True)
+def isolated_digital_twin():
+    """Provide a fresh in-memory Digital Twin for every test."""
+
+    test_state = {
+        "metadata": {
+            "twin_id": "RESQAI-TWIN-001",
+            "created_at": "2026-01-01T00:00:00+00:00",
+            "last_updated_at": "2026-01-01T00:00:00+00:00",
+            "data_mode": "test"
+        },
+        "disaster_events": [
+            {
+                "event_id": "TEST-EVENT-001",
+                "event_type": "earthquake",
+                "latitude": 15.50,
+                "longitude": 75.20,
+                "magnitude": 4.5,
+                "depth_km": 10.0,
+                "place": "Test Location",
+                "source": "SIMULATED",
+                "status": "reviewed"
+            }
+        ],
+        "warnings": [],
+        "road_network": {
+            "nodes": [],
+            "roads": [
+                {
+                    "road_id": "ROAD004",
+                    "status": "blocked",
+                    "from_node": "NODE001",
+                    "to_node": "NODE002",
+                    "distance_km": 1.0,
+                    "travel_time_min": 2.0
+                }
+            ]
+        },
+        "osm_road_closures": [],
+        "locations": [],
+        "resources": [
+            {
+                "resource_id": "RES001",
+                "resource_type": "ambulance",
+                "location_id": "LOC001",
+                "available_quantity": 3,
+                "status": "available"
+            }
+        ],
+        "resource_requirements": []
+    }
+
+    with patch.object(
+        updater,
+        "build_twin_state",
+        side_effect=lambda: deepcopy(test_state)
+    ):
+        updater._current_state = None
+        updater.initialize_state()
+
+        yield
+
+        updater._current_state = None
 
 def test_initialization():
 
@@ -97,7 +166,7 @@ def test_add_disaster_event():
     print("\nTesting disaster event addition...")
 
     new_event = {
-        "event_id": "TEST-EVENT-001",
+        "event_id": "TEST-EVENT-002",
         "event_type": "earthquake",
         "latitude": 15.50,
         "longitude": 75.20,
@@ -109,7 +178,7 @@ def test_add_disaster_event():
 
     event = add_disaster_event(new_event)
 
-    assert event["event_id"] == "TEST-EVENT-001"
+    assert event["event_id"] == "TEST-EVENT-002"
 
     print("Disaster event added successfully!")
     print("Total events:", len(get_current_state()["disaster_events"]))
