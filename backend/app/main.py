@@ -1,4 +1,4 @@
-
+from backend.app.api.landslide.landslide_routes import router as landslide_router
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -53,6 +53,7 @@ app.include_router(earthquake_router)
 app.include_router(disaster_router)
 app.include_router(gis_router)
 app.include_router(digital_twin_router)
+app.include_router(landslide_router) # <-- ADD THIS LINE
 
 
 @app.get("/api/v1/health")
@@ -60,5 +61,5 @@ def health_check():
     return {
         "status": "healthy",
         "project": "ResQAI",
-        "module": "earthquake",
+        "modules": ["earthquake", "landslide"], # <-- UPDATED THIS
     }

@@ -1,0 +1,89 @@
+from database.connection import get_connection
+
+def upsert_landslides(records: list[dict]) -> int:
+    """
+    Insert landslide records or update existing records
+    using source_record_id as the unique identifier.
+    """
+    if not records:
+        return 0
+
+    query = """
+        INSERT INTO landslides (
+            source, source_record_id, latitude, longitude, state, district,
+            location_name, toposheet, activity, style, slide_type, material_type,
+            triggering_factor, geology, depth_m, length_m, width_m, height_m,
+            area_sqm, volume_cum, citation
+        )
+        VALUES (
+            %(source)s, %(source_record_id)s, %(latitude)s, %(longitude)s, %(state)s, %(district)s,
+            %(location_name)s, %(toposheet)s, %(activity)s, %(style)s, %(slide_type)s, %(material_type)s,
+            %(triggering_factor)s, %(geology)s, %(depth_m)s, %(length_m)s, %(width_m)s, %(height_m)s,
+            %(area_sqm)s, %(volume_cum)s, %(citation)s
+        )
+        ON DUPLICATE KEY UPDATE
+            latitude = VALUES(latitude),
+            longitude = VALUES(longitude),
+            state = VALUES(state),
+            district = VALUES(district),
+            location_name = VALUES(location_name),
+            toposheet = VALUES(toposheet),
+            activity = VALUES(activity),
+            style = VALUES(style),
+            slide_type = VALUES(slide_type),
+            material_type = VALUES(material_type),
+            triggering_factor = VALUES(triggering_factor),
+            geology = VALUES(geology),
+            depth_m = VALUES(depth_m),
+            length_m = VALUES(length_m),
+            width_m = VALUES(width_m),
+            height_m = VALUES(height_m),
+            area_sqm = VALUES(area_sqm),
+            volume_cum = VALUES(volume_cum),
+            citation = VALUES(citation)
+    """
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+        cursor.executemany(query, records)
+        connection.commit()
+        return cursor.rowcount
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        cursor.close()
+        connection.close()
+
+
+def get_landslides(limit: int = 1000) -> list[dict]:
+    """Retrieve stored landslide records from MySQL."""
+    if not 1 <= limit <= 5000:
+        raise ValueError("limit must be between 1 and 5000")
+
+    query = """
+        SELECT
+            id, -- <--- ADDED THIS LINE
+            source_record_id, latitude, longitude, state, district,
+            location_name, toposheet, activity, style, slide_type, material_type,
+            triggering_factor, geology, depth_m, length_m, width_m, height_m,
+            area_sqm, volume_cum, citation, source, created_at, updated_at
+        FROM landslides
+        ORDER BY source_record_id DESC
+        LIMIT %s
+    """
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(query, (limit,))
+        return cursor.fetchall()
+
+    finally:
+        cursor.close()
+        connection.close()
