@@ -1,4 +1,6 @@
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -7,10 +9,28 @@ from backend.app.api.disaster_routes import router as disaster_router
 from backend.app.api.gis_routes import router as gis_router
 from backend.app.api.digital_twin_routes import router as digital_twin_router
 
+from backend.app.services.earthquake_scheduler import (
+    start_earthquake_scheduler,
+    stop_earthquake_scheduler,
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Start background earthquake synchronization
+    start_earthquake_scheduler()
+
+    yield
+
+    # Stop scheduler when backend shuts down
+    stop_earthquake_scheduler()
+
+
 app = FastAPI(
     title="ResQAI Backend",
     description="Earthquake Disaster Response and Resource Intelligence",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 # Allow the local frontend development servers to call the API.

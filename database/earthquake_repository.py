@@ -95,3 +95,28 @@ def get_earthquakes(limit=100):
     finally:
         cursor.close()
         connection.close()
+
+def delete_old_earthquakes():
+    """Delete earthquake records older than seven days."""
+
+    query = """
+        DELETE FROM earthquakes
+        WHERE event_time < UTC_TIMESTAMP() - INTERVAL 7 DAY
+    """
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+        cursor.execute(query)
+        connection.commit()
+
+        return cursor.rowcount
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        cursor.close()
+        connection.close()

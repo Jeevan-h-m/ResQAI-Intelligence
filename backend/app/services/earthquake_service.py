@@ -1,6 +1,12 @@
 
 from datetime import datetime, timezone
-
+from database.earthquake_repository import upsert_earthquakes
+from database.earthquake_repository import get_earthquakes as get_stored_earthquakes
+from database.earthquake_repository import (
+    upsert_earthquakes,
+    get_earthquakes as get_stored_earthquakes,
+    delete_old_earthquakes,
+)
 from backend.app.integrations.usgs_client import fetch_earthquakes
 from backend.app.schemas.earthquake import Earthquake
 from database.earthquake_repository import upsert_earthquakes
@@ -86,16 +92,22 @@ def save_earthquakes_to_database(
 
 
 
+
 def sync_earthquakes_to_database() -> dict:
-    """Fetch validated USGS earthquakes and save them to MySQL."""
+    """Fetch, save and clean up earthquake records."""
 
     earthquakes = get_earthquakes()
+
     affected_rows = save_earthquakes_to_database(earthquakes)
+
+    deleted_rows = delete_old_earthquakes()
 
     return {
         "fetched_count": len(earthquakes),
         "database_affected_rows": affected_rows,
+        "deleted_old_records": deleted_rows,
     }
+
 
 
 

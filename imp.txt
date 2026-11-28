@@ -1,0 +1,1 @@
+$env:RESQAI_DB_PASSWORD = Read-Host "Enter your MySQL password"
