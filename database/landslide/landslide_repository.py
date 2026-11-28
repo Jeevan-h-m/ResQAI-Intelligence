@@ -87,3 +87,27 @@ def get_landslides(limit: int = 1000) -> list[dict]:
     finally:
         cursor.close()
         connection.close()
+
+def get_landslide_by_id(landslide_id: int) -> dict | None:
+    """Retrieve a single landslide record by its numeric ID."""
+    query = """
+        SELECT
+            id, source_record_id, latitude, longitude, state, district,
+            location_name, toposheet, activity, style, slide_type, material_type,
+            triggering_factor, geology, depth_m, length_m, width_m, height_m,
+            area_sqm, volume_cum, citation, source, created_at, updated_at
+        FROM landslides
+        WHERE id = %s
+        LIMIT 1
+    """
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(query, (landslide_id,))
+        return cursor.fetchone()
+
+    finally:
+        cursor.close()
+        connection.close()

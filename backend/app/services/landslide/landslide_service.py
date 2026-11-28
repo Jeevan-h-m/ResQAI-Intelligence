@@ -2,6 +2,8 @@ from backend.app.integrations.landslide.bharatlas_client import fetch_landslides
 from backend.app.schemas.landslide.landslide import LandslideCreate, LandslideResponse
 from database.landslide.landslide_repository import upsert_landslides, get_landslides
 
+from database.landslide.landslide_repository import upsert_landslides, get_landslides, get_landslide_by_id
+
 def clean_string(val: str | None) -> str | None:
     """Convert empty spaces from GSI data to None (null)."""
     if val is None:
@@ -89,3 +91,13 @@ def get_landslides_from_database(limit: int = 2000) -> list[LandslideResponse]:
     """Retrieve stored landslide records from MySQL."""
     records = get_landslides(limit=limit)
     return [LandslideResponse.model_validate(record) for record in records]
+
+
+# ... (keep the rest of the file the same) ...
+
+def get_single_landslide(landslide_id: int) -> LandslideResponse | None:
+    """Retrieve a single landslide record."""
+    record = get_landslide_by_id(landslide_id)
+    if record is None:
+        return None
+    return LandslideResponse.model_validate(record)

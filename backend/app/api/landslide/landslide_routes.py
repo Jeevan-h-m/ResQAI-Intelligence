@@ -3,6 +3,9 @@ from backend.app.services.landslide.landslide_service import (
     get_landslides_from_database,
     sync_landslides_to_database
 )
+
+from backend.app.services.landslide.landslide_service import get_single_landslide
+
 # Update this line to include .landslide:
 from backend.app.agents.landslide.landslide_agent import assess_all_landslides, rank_landslides
 
@@ -41,3 +44,14 @@ def get_landslide_assessments():
         "count": len(ranked_assessments),
         "assessments": ranked_assessments,
     }
+
+
+@router.get("/{landslide_id}")
+def read_single_landslide(landslide_id: int):
+    """Return a specific landslide record by its ID."""
+    landslide = get_single_landslide(landslide_id)
+    
+    if landslide is None:
+        raise HTTPException(status_code=404, detail="Landslide not found")
+        
+    return landslide
