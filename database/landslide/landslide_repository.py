@@ -126,9 +126,18 @@ def search_landslides(filters: dict) -> list[dict]:
     """
     params = []
 
+    # 1. Filter by District (Using fuzzy matching)
     if "district" in filters and filters["district"]:
+        # If user asks for "Dakshina Kannada", we search for "%Dakshin%" 
+        # to match both "Dakshin" and "Dakshina" in the database.
+        search_term = filters["district"].replace("Dakshina", "Dakshin")
+        
+        # But if user asks for "Mangalore", we search for "%Dakshin%"
+        if search_term.lower() == "mangalore" or search_term.lower() == "mangaluru":
+            search_term = "Dakshin"
+            
         query += " AND district LIKE %s"
-        params.append(f"%{filters['district']}%")
+        params.append(f"%{search_term}%")
 
     if "year" in filters and filters["year"]:
         query += " AND source_record_id LIKE %s"

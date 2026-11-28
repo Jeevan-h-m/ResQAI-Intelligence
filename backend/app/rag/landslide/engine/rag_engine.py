@@ -1,18 +1,51 @@
 import re
 from database.landslide.landslide_repository import search_landslides
 
-def process_question(question: str) -> str:
+def process_question(question: str) -> dict:
     q = question.lower()
     filters = {}
 
-    # 1. Extract District
-    districts = ["kodagu", "udupi", "uttara kannada", "dakshina kannada", "chikkamagaluru", "shivamogga", "hassan"]
-    for d in districts:
-        if d in q:
-            filters["district"] = d.title()
+    # 1. City-to-District Mapping & Extraction
+    # Maps common city names to their official GSI district names
+    # Maps common user inputs to the exact spelling in the Database
+    district_map = {
+        "mangaluru": "Dakshin Kannada",
+        "mangalore": "Dakshin Kannada",
+        "magaluru": "Dakshin Kannada",
+        "dakshina kannada": "Dakshin Kannada",
+        "dakshin kannada": "Dakshin Kannada",
+        "madikeri": "Kodagu",
+        "kodagu": "Kodagu",
+        "shivamogga": "Shimoga",
+        "shimoga": "Shimoga",
+        "manipal": "Udupi",
+        "udupi": "Udupi",
+        "karwar": "Uttar Kannada",
+        "sirsi": "Uttar Kannada",
+        "uttara kannada": "Uttar Kannada",
+        "uttar kannada": "Uttar Kannada",
+        "chikkamagaluru": "Chikkamagaluru",
+        "hassan": "Hassan"
+    }
+    
+    # Check if any mapped city/district is in the question
+    found_district = None
+    for keyword, db_district in district_map.items():
+        if keyword in q:
+            found_district = db_district
             break
+            
+    if found_district:
+        filters["district"] = found_district
+    else:
+        # FALLBACK: If they typed a district name we didn't map, try to match it directly
+        raw_districts = ["kodagu", "udupi", "uttara kannada", "dakshina kannada", "chikkamagaluru", "shimoga", "hassan"]
+        for d in raw_districts:
+            if d in q:
+                filters["district"] = d.title()
+                break
 
-    # 2. Extract Year (Looks for a 4-digit number starting with 20)
+    # 2. Extract Year
     year_match = re.search(r'\b(20\d{2})\b', q)
     if year_match:
         filters["year"] = year_match.group(1)
@@ -25,7 +58,7 @@ def process_question(question: str) -> str:
 
     # 4. Extract Severity
     if "massive" in q or "large" in q or "big" in q:
-        filters["min_volume"] = 10000
+        filters["min_volume"] = 500
 
     # 5. Fetch data from DB
     results = search_landslides(filters)
@@ -33,21 +66,27 @@ def process_question(question: str) -> str:
 
     # 6. Build the Answer
     if count == 0:
-        return "I could not find any landslide records matching those criteria in the database."
-    
-    context = []
-    if "district" in filters: context.append(f"in {filters['district']}")
-    if "year" in filters: context.append(f"for the year {filters['year']}")
-    if "activity" in filters: context.append(f"that are {filters['activity']}")
-    if "min_volume" in filters: context.append("with a massive volume (>10,000 m³)")
+        answer = "I could not find any landslide records matching those criteria in the database."
+    else:
+        context = []
+        if "district" in filters: context.append(f"in {filters['district']}")
+        if "year" in filters: context.append(f"for the year {filters['year']}")
+        if "activity" in filters: context.append(f"that are {filters['activity']}")
+        if "min_volume" in filters: context.append("with a massive volume (>500 m³)")
 
-    context_str = " ".join(context)
+        context_str = " ".join(context)
 
-    if "how many" in q or "count" in q:
-        return f"I found {count} landslide records {context_str}."
-    
-    top_landslide = results[0]
-    return (
-        f"I found {count} landslide records {context_str}. "
-        f"The largest one is {top_landslide['volume_cum']} m³ located at {top_landslide['location_name']}."
-    )
+        if "how many" in q or "count" in q:
+            answer = f"I found {count} landslide records {context_str}."
+        else:
+            top_landslide = results[0]
+            answer = (
+                f"I found {count} landslide records {context_str}. "
+                f"The largest one is {top_landslide['volume_cum']} m³ located at {top_landslide['location_name']}."
+            )
+
+    # 7. Return BOTH the text and the data
+    return {
+        "answer": answer,
+        "data": results
+    }
