@@ -3,6 +3,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 from database.earthquake_repository import get_earthquakes
+from database.landslide.landslide_repository import get_landslides # <-- NEW IMPORT
 
 
 # Locate the project root.
@@ -63,10 +64,42 @@ def load_earthquake_events(limit=100):
     return events
 
 
+# NEW FUNCTION FOR LANDSLIDES
+def load_landslide_events(limit=2000):
+    """
+    Retrieve landslide records from MySQL and normalize
+    them for the Digital Twin state.
+    """
+    records = get_landslides(limit=limit)
+    events = []
+
+    for record in records:
+        events.append({
+            "event_id": str(record["id"]), # Using the DB ID as the unique event ID
+            "source_record_id": record["source_record_id"],
+            "event_type": "landslide",
+            "latitude": float(record["latitude"]),
+            "longitude": float(record["longitude"]),
+            "district": record.get("district"),
+            "location_name": record.get("location_name"),
+            "volume_cum": (
+                float(record["volume_cum"])
+                if record["volume_cum"] is not None
+                else None
+            ),
+            "activity": record.get("activity"),
+            "slide_type": record.get("slide_type"),
+            "material_type": record.get("material_type"),
+            "source": "GSI_Bharatlas"
+        })
+
+    return events
+
+
 def build_twin_state():
     """
     Build the Digital Twin state from simulated datasets
-    and earthquake records stored in MySQL.
+    and disaster records stored in MySQL.
     """
 
     road_network = load_json_file(
@@ -85,8 +118,12 @@ def build_twin_state():
         DATA_DIR / "resource_requirements.json"
     )
 
-    # Load earthquake events from MySQL.
-    disaster_events = load_earthquake_events()
+    # Load disaster events from MySQL.
+    earthquake_events = load_earthquake_events()
+    landslide_events = load_landslide_events()
+    
+    # Combine them into one unified list
+    disaster_events = earthquake_events + landslide_events
 
     current_time = datetime.now(timezone.utc).isoformat()
 
@@ -114,7 +151,7 @@ if __name__ == "__main__":
 
     print("Digital Twin state built successfully!")
     print(
-        f"Earthquake events from MySQL: "
+        f"Total disaster events from MySQL: "
         f"{len(state['disaster_events'])}"
     )
     print(

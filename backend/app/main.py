@@ -1,11 +1,12 @@
-from backend.app.api.landslide.landslide_routes import router as landslide_router
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+# These are the routers
 from backend.app.api.earthquake_routes import router as earthquake_router
-from backend.app.api.disaster_routes import router as disaster_router
+from backend.app.api.landslide.landslide_routes import router as landslide_router # <-- MAKE SURE THIS IS HERE
+from backend.app.api.landslide.disaster_assessment_routes import router as disaster_router # <-- YOUR NEW ONE
 from backend.app.api.gis_routes import router as gis_router
 from backend.app.api.digital_twin_routes import router as digital_twin_router
 
@@ -13,7 +14,6 @@ from backend.app.services.earthquake_scheduler import (
     start_earthquake_scheduler,
     stop_earthquake_scheduler,
 )
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

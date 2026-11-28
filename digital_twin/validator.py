@@ -33,7 +33,8 @@ def validate_twin_state(state):
         if magnitude is not None and not -2 <= magnitude <= 10:
             errors.append(f"{event_id}: magnitude outside expected range.")
 
-        if event.get("event_type") != "earthquake":
+        event_type = event.get("event_type")
+        if event_type not in ["earthquake", "landslide"]:
             errors.append(f"{event_id}: unexpected event type.")
 
     # 2. Validate road network nodes.

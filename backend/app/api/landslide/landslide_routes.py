@@ -7,7 +7,7 @@ from backend.app.services.landslide.landslide_service import (
 from backend.app.services.landslide.landslide_service import get_single_landslide
 
 # Update this line to include .landslide:
-from backend.app.agents.landslide.landslide_agent import assess_all_landslides, rank_landslides
+
 
 router = APIRouter(
     prefix="/api/v1/landslides",
@@ -33,17 +33,7 @@ def sync_landslides():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Sync failed: {str(e)}")
 
-@router.get("/assessments")
-def get_landslide_assessments():
-    """Return ranked landslide assessments from the Landslide Agent."""
-    landslides = get_landslides_from_database(limit=2000)
-    assessments = assess_all_landslides(landslides)
-    ranked_assessments = rank_landslides(assessments)
 
-    return {
-        "count": len(ranked_assessments),
-        "assessments": ranked_assessments,
-    }
 
 
 @router.get("/{landslide_id}")
