@@ -1,3 +1,7 @@
+from backend.app.rag.landslide.api.rag_routes import router as rag_router
+# ...
+
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -54,6 +58,7 @@ app.include_router(disaster_router)
 app.include_router(gis_router)
 app.include_router(digital_twin_router)
 app.include_router(landslide_router) # <-- ADD THIS LINE
+app.include_router(rag_router)
 
 
 @app.get("/api/v1/health")

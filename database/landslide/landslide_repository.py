@@ -111,3 +111,44 @@ def get_landslide_by_id(landslide_id: int) -> dict | None:
     finally:
         cursor.close()
         connection.close()
+
+
+
+def search_landslides(filters: dict) -> list[dict]:
+    """
+    Dynamically search landslides based on provided filters.
+    Supported filters: district, year, activity, min_volume.
+    """
+    query = """
+        SELECT id, source_record_id, district, activity, volume_cum, location_name
+        FROM landslides
+        WHERE 1=1
+    """
+    params = []
+
+    if "district" in filters and filters["district"]:
+        query += " AND district LIKE %s"
+        params.append(f"%{filters['district']}%")
+
+    if "year" in filters and filters["year"]:
+        query += " AND source_record_id LIKE %s"
+        params.append(f"%{filters['year']}%")
+
+    if "activity" in filters and filters["activity"]:
+        query += " AND activity = %s"
+        params.append(filters["activity"])
+
+    if "min_volume" in filters and filters["min_volume"]:
+        query += " AND volume_cum >= %s"
+        params.append(filters["min_volume"])
+
+    query += " ORDER BY volume_cum DESC LIMIT 50"
+
+    connection = get_connection()
+    try:
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(query, tuple(params))
+        return cursor.fetchall()
+    finally:
+        cursor.close()
+        connection.close()
