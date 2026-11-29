@@ -657,23 +657,29 @@ html, body {
 
 
 /* ================= RESQAI CHATBOT STYLES ================= */
+/* The Doraemon Button */
 #chat-toggle-btn {
-    position: fixed;
-    bottom: 30px;
-    right: 30px;
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    background-color: #2563eb;
-    color: white;
-    font-size: 24px;
-    border: none;
-    cursor: pointer;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    width: 100px; /* Size of Doraemon */
+    height: 120px; 
+    background-color: transparent; /* Removes the blue background */
+    border: none; /* Removes the white circle border */
+    cursor: grab;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0;
     transition: transform 0.2s;
-    z-index: 9999;
+    /* Removed overflow: hidden so nothing gets cut off */
 }
-#chat-toggle-btn:hover { transform: scale(1.1); }
+#chat-toggle-btn:active {
+    cursor: grabbing;
+}
+
+#chat-toggle-btn:hover {
+    transform: scale(1.05) translateY(-5px);
+    filter: drop-shadow(0 10px 15px rgba(0,0,0,0.3)); /* Adds a nice shadow on hover */
+}
+
 
 #chat-window {
     position: fixed;
@@ -746,3 +752,111 @@ html, body {
     cursor: pointer;
 }
 /* ========================================================= */
+
+
+
+
+/* ================= RESQAI CHATBOT STYLES ================= */
+
+#chatbot-container {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 9999;
+    cursor: grab; /* Shows user they can drag it */
+}
+#chatbot-container:active {
+    cursor: grabbing;
+}
+
+/* The White Speech Bubble */
+#chatbot-bubble {
+    background-color: white;
+    color: #1e293b;
+    padding: 12px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    margin-bottom: 15px;
+    position: relative;
+    animation: floatBubble 2s ease-in-out infinite;
+    border: 1px solid #e2e8f0;
+    white-space: nowrap; /* Prevents text from wrapping/cutting off */
+    min-width: max-content; /* Ensures the box is wide enough */
+}
+
+/* Little triangle pointing down */
+#chatbot-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 6px 6px 0;
+    border-style: solid;
+    border-color: white transparent transparent transparent;
+}
+
+/* The Doraemon Button */
+#chat-toggle-btn {
+    width: 80px; /* Slightly larger for Doraemon */
+    height: 80px;
+    border-radius: 50%;
+    background-color: #0ea5e9; /* Light blue matching Doraemon */
+    border: 4px solid white;
+    cursor: grab;
+    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0;
+    overflow: hidden; /* Keeps image perfectly round */
+}
+#chat-toggle-btn:active {
+    cursor: grabbing;
+}
+
+#chat-toggle-btn:hover {
+    transform: scale(1.05) translateY(-5px);
+    box-shadow: 0 10px 25px rgba(14, 165, 233, 0.5);
+}
+
+/* The Image inside the button */
+.doraemon-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center; /* Centers the face */
+}
+
+/* Floating animation */
+@keyframes floatBubble {
+    0% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+    100% { transform: translateY(0); }
+}
+
+/* Chat Window Styles (Remains the same) */
+#chat-window {
+    position: fixed;
+    bottom: 130px; 
+    right: 30px;
+    width: 350px;
+    height: 500px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 9999;
+    border: 1px solid #e2e8f0;
+}
+#chat-window.hidden { display: none; }
+
+/* ... (Keep the rest of the chat window styles exactly as they were) ... */

@@ -140,3 +140,73 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 // ========================================================
+
+
+
+// ================= DRAGGABLE DORAEMON LOGIC =================
+document.addEventListener('DOMContentLoaded', () => {
+    const chatbotContainer = document.getElementById('chatbot-container');
+    const chatToggleBtn = document.getElementById('chat-toggle-btn');
+
+    if (!chatbotContainer || !chatToggleBtn) return;
+
+    let isDragging = false;
+    let hasMoved = false;
+    let startX, startY, initialLeft, initialTop;
+
+    // When mouse goes down on Doraemon
+    chatbotContainer.addEventListener('mousedown', (e) => {
+        // Don't drag if they are clicking the chat input
+        if (e.target.tagName.toLowerCase() === 'input') return;
+
+        isDragging = true;
+        hasMoved = false;
+        
+        // Get current position
+        const rect = chatbotContainer.getBoundingClientRect();
+        
+        // Change to absolute positioning based on current screen location
+        chatbotContainer.style.right = 'auto';
+        chatbotContainer.style.bottom = 'auto';
+        chatbotContainer.style.left = rect.left + 'px';
+        chatbotContainer.style.top = rect.top + 'px';
+
+        startX = e.clientX;
+        startY = e.clientY;
+        initialLeft = rect.left;
+        initialTop = rect.top;
+        
+        chatbotContainer.style.animation = 'none'; // Stop the floating bubble animation while dragging
+    });
+
+    // When mouse moves
+    document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        
+        hasMoved = true;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+
+        chatbotContainer.style.left = `${initialLeft + dx}px`;
+        chatbotContainer.style.top = `${initialTop + dy}px`;
+    });
+
+    // When mouse is released
+    document.addEventListener('mouseup', () => {
+        if (isDragging) {
+            isDragging = false;
+            // Restart float animation
+            chatbotContainer.style.animation = 'floatBubble 2s ease-in-out infinite';
+        }
+    });
+
+    // Handle Click (Open chat) - Only if they didn't drag it
+    chatToggleBtn.addEventListener('click', (e) => {
+        if (hasMoved) {
+            e.preventDefault();
+            return; // Don't open chat if they were just dragging
+        }
+        // The open chat logic is already in your previous JS, 
+        // so this click will just bubble up to it.
+    });
+});
