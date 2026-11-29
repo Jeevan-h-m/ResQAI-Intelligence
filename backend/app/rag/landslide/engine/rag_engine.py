@@ -1,6 +1,6 @@
 import re
 from database.landslide.landslide_repository import search_landslides
-
+from backend.app.rag.landslide.llm.gemini_client import generate_polished_answer
 def process_question(question: str) -> dict:
     q = question.lower()
     filters = {}
@@ -64,6 +64,8 @@ def process_question(question: str) -> dict:
     results = search_landslides(filters)
     count = len(results)
 
+    # ... (your filtering logic above this is fine) ...
+
     # 6. Build the Answer
     if count == 0:
         answer = "I could not find any landslide records matching those criteria in the database."
@@ -85,8 +87,11 @@ def process_question(question: str) -> dict:
                 f"The largest one is {top_landslide['volume_cum']} m³ located at {top_landslide['location_name']}."
             )
 
-    # 7. Return BOTH the text and the data
+    # 7. PASS TO LLM FOR POLISHING
+    polished_answer = generate_polished_answer(question, answer, count)
+
+    # 8. Return BOTH the polished text and the data
     return {
-        "answer": answer,
+        "answer": polished_answer,
         "data": results
     }
