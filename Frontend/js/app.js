@@ -67,3 +67,76 @@ function initMobileMenuToggle() {
     });
   }
 }
+
+
+
+// ================= RESQAI CHATBOT LOGIC =================
+document.addEventListener('DOMContentLoaded', () => {
+    const chatToggleBtn = document.getElementById('chat-toggle-btn');
+    const chatWindow = document.getElementById('chat-window');
+    const closeChatBtn = document.getElementById('close-chat');
+    const sendBtn = document.getElementById('send-btn');
+    const chatInput = document.getElementById('chat-input');
+    const chatBody = document.getElementById('chat-body');
+
+    // Only run if the chatbot HTML exists on the page
+    if (!chatToggleBtn) return;
+
+    // Toggle Chat Window
+    chatToggleBtn.addEventListener('click', () => chatWindow.classList.remove('hidden'));
+    closeChatBtn.addEventListener('click', () => chatWindow.classList.add('hidden'));
+
+    // Function to add messages to UI
+    function addMessage(text, sender) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `message ${sender === 'user' ? 'user-message' : 'ai-message'}`;
+        msgDiv.textContent = text;
+        chatBody.appendChild(msgDiv);
+        chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    // Send Message to Backend
+    async function sendChatMessage() {
+        const question = chatInput.value.trim();
+        if (!question) return;
+
+        addMessage(question, 'user');
+        chatInput.value = '';
+        
+        addMessage("Thinking...", 'ai');
+        const loadingMsg = chatBody.lastChild;
+
+        try {
+            // Call your FastAPI RAG endpoint
+            const response = await fetch('http://127.0.0.1:8000/api/v1/rag/landslide/ask', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: question })
+            });
+
+            const data = await response.json();
+            
+            chatBody.removeChild(loadingMsg);
+            addMessage(data.answer, 'ai');
+
+            // BONUS: Plot the returned data on the map!
+            if (data.data && data.data.length > 0) {
+                // If your map object is globally available, you can call a function to clear and plot
+                if (typeof focusMapOnLandslides === 'function') {
+                    focusMapOnLandslides(data.data);
+                }
+            }
+
+        } catch (error) {
+            chatBody.removeChild(loadingMsg);
+            addMessage("Sorry, I am having trouble connecting to the server.", 'ai');
+            console.error(error);
+        }
+    }
+
+    sendBtn.addEventListener('click', sendChatMessage);
+    chatInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendChatMessage();
+    });
+});
+// ========================================================

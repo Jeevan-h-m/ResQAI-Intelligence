@@ -266,6 +266,43 @@
   <script src="js/app.js"></script>
   <script src="js/map.js"></script>
   <script src="js/dashboard.js"></script>
+
+
+
+
+
+
+  <!-- ================= RESQAI CHATBOT UI ================= -->
+  <!-- Floating Robot Button -->
+  <button id="chat-toggle-btn" title="Ask ResQAI AI">
+    <i class="fa-solid fa-robot"></i>
+  </button>
+
+  <!-- Chat Window -->
+  <div id="chat-window" class="hidden">
+    <div class="chat-header">
+      <h3><i class="fa-solid fa-robot"></i> ResQAI Landslide Assistant</h3>
+      <button id="close-chat"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    
+    <div class="chat-body" id="chat-body">
+      <div class="message ai-message">
+        Hello! I am your AI assistant. Ask me about landslides in Karnataka. (e.g., "Show massive landslides in Udupi").
+      </div>
+    </div>
+
+    <div class="chat-footer">
+      <input type="text" id="chat-input" placeholder="Type your question here..." autocomplete="off">
+      <button id="send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+    </div>
+  </div>
+  <!-- ======================================================== -->
+
+
+
+
+
 </body>
+
 
 </html>

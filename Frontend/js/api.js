@@ -51,10 +51,14 @@ const ResQAPI = {
   /**
    * Disaster Assessment API: GET /api/v1/disaster/assessments
    */
+  /**
+   * Disaster Assessment API: GET /api/v1/disaster/assessments/earthquakes
+   */
   async getAssessments() {
     const response = await this.fetchWithTimeout(
-      `${API_CONFIG.baseUrl}/disaster/assessments`
+      `${API_CONFIG.baseUrl}/disaster/assessments/earthquakes` // <-- ADDED /earthquakes
     );
+    
 
     if (!response.ok) {
       throw new Error(`Disaster assessments API failed: HTTP ${response.status}`);
