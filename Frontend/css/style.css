@@ -860,3 +860,34 @@ html, body {
 #chat-window.hidden { display: none; }
 
 /* ... (Keep the rest of the chat window styles exactly as they were) ... */
+
+
+/* ================= DISASTER ICON BUTTONS ================= */
+.disaster-icon-btn {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background-color: white;
+    border: 2px solid #e2e8f0;
+    color: #64748b; /* Gray icon by default */
+    font-size: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+.disaster-icon-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+/* When the button is clicked/active */
+.disaster-icon-btn.active {
+    border-color: #2563eb;
+    color: #2563eb; /* Blue icon */
+    background-color: #eff6ff; /* Light blue background */
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}

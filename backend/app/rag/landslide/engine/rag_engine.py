@@ -59,6 +59,16 @@ def process_question(question: str) -> dict:
     # 4. Extract Severity
     if "massive" in q or "large" in q or "big" in q:
         filters["min_volume"] = 500
+    elif "small" in q or "least" in q or "minor" in q:
+        filters["sort_asc"] = True
+        
+    # 5. Force a limit if they ask to see it on the map
+    if "show" in q or "map" in q or "where" in q or "least" in q:
+        filters["limit"] = 10
+        
+    # 5. Force a limit if they ask to see it
+    if "show" in q or "map" in q or "where" in q:
+        filters["limit"] = 10  # Just return the top 10 for the map # Tell SQL to sort small to large
 
     # 5. Fetch data from DB
     results = search_landslides(filters)
@@ -82,9 +92,10 @@ def process_question(question: str) -> dict:
             answer = f"I found {count} landslide records {context_str}."
         else:
             top_landslide = results[0]
+            size_word = "smallest" if filters.get("sort_asc") else "largest"
             answer = (
                 f"I found {count} landslide records {context_str}. "
-                f"The largest one is {top_landslide['volume_cum']} m³ located at {top_landslide['location_name']}."
+                f"The {size_word} one is {top_landslide['volume_cum']} m³ located at {top_landslide['location_name']}."
             )
 
     # 7. PASS TO LLM FOR POLISHING

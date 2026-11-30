@@ -1,1 +1,3 @@
 $env:RESQAI_DB_PASSWORD = Read-Host "Enter your MySQL password"
+python -m uvicorn backend.app.main:app --reload                                              
+resqai-admin-2026

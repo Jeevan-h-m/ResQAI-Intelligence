@@ -19,6 +19,9 @@ from backend.app.services.earthquake_scheduler import (
     stop_earthquake_scheduler,
 )
 
+
+from backend.app.api.hospital.hospital_routes import router as hospital_router
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Start background earthquake synchronization
@@ -38,6 +41,7 @@ app = FastAPI(
 )
 
 # Allow the local frontend development servers to call the API.
+# Allow the local frontend development servers to call the API.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -48,8 +52,8 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         "http://localhost:3000",
     ],
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_credentials=True,
+    allow_methods=["*"], # <-- ALLOW ALL METHODS (GET, POST, PATCH, DELETE)
     allow_headers=["*"],
 )
 
@@ -61,6 +65,9 @@ app.include_router(landslide_router) # <-- ADD THIS LINE
 app.include_router(rag_router)
 
 
+# ... (inside app setup)
+app.include_router(hospital_router)
+
 @app.get("/api/v1/health")
 def health_check():
     return {
@@ -68,3 +75,4 @@ def health_check():
         "project": "ResQAI",
         "modules": ["earthquake", "landslide"], # <-- UPDATED THIS
     }
+

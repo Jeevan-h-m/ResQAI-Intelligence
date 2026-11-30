@@ -151,7 +151,15 @@ def search_landslides(filters: dict) -> list[dict]:
         query += " AND volume_cum >= %s"
         params.append(filters["min_volume"])
 
-    query += " ORDER BY volume_cum DESC LIMIT 50"
+    # 5. Filter out 0 volume (not mappable/unknown)
+    query += " AND volume_cum > 0"
+
+        # Add Sorting logic
+    if "sort_asc" in filters and filters["sort_asc"]:
+        query += " ORDER BY volume_cum ASC LIMIT 50" # Smallest first
+    else:
+        query += " ORDER BY volume_cum DESC LIMIT 50" # Biggest first
+
 
     connection = get_connection()
     try:

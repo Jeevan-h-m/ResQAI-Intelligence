@@ -69,7 +69,6 @@ function initMobileMenuToggle() {
 }
 
 
-
 // ================= RESQAI CHATBOT LOGIC =================
 document.addEventListener('DOMContentLoaded', () => {
     const chatToggleBtn = document.getElementById('chat-toggle-btn');
@@ -107,7 +106,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const loadingMsg = chatBody.lastChild;
 
         try {
-            // Call your FastAPI RAG endpoint
             const response = await fetch('http://127.0.0.1:8000/api/v1/rag/landslide/ask', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -119,11 +117,62 @@ document.addEventListener('DOMContentLoaded', () => {
             chatBody.removeChild(loadingMsg);
             addMessage(data.answer, 'ai');
 
-            // BONUS: Plot the returned data on the map!
+            // =========================================================
+            // DIRECT MAP INTEGRATION 
+            // =========================================================
             if (data.data && data.data.length > 0) {
-                // If your map object is globally available, you can call a function to clear and plot
-                if (typeof focusMapOnLandslides === 'function') {
-                    focusMapOnLandslides(data.data);
+                const map = window.permanentMap || mapInstance;
+                
+                if (map) {
+                    console.log("Map found! Plotting points...");
+
+                    const btnLandslide = document.getElementById('btn-mode-landslide');
+                    const btnEarthquake = document.getElementById('btn-mode-earthquake');
+                    if (btnLandslide) btnLandslide.classList.add('active');
+                    if (btnEarthquake) btnEarthquake.classList.remove('active');
+
+                    if (window.earthquakeLayer) map.removeLayer(window.earthquakeLayer);
+                    if (window.chatbotLandslideLayer) map.removeLayer(window.chatbotLandslideLayer);
+                    
+                    window.chatbotLandslideLayer = L.layerGroup().addTo(map);
+                    const bounds = [];
+
+                    data.data.forEach(landslide => {
+                        const lat = parseFloat(landslide.latitude);
+                        const lng = parseFloat(landslide.longitude);
+
+                        if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) {
+                            return;
+                        }
+
+                        const marker = L.circleMarker([lat, lng], {
+                            radius: 10,
+                            fillColor: "#ef4444",
+                            color: "#ffffff",
+                            weight: 2,
+                            opacity: 1,
+                            fillOpacity: 1
+                        });
+
+                        marker.bindPopup(`
+                            <div style="font-family: sans-serif;">
+                                <h4 style="margin: 0 0 5px 0; color: #ef4444;">⚠️ AI Found Landslide</h4>
+                                <b>District:</b> ${landslide.district || 'Unknown'}<br>
+                                <b>Volume:</b> ${landslide.volume_cum || 0} m³
+                            </div>
+                        `);
+                        
+                        marker.addTo(window.chatbotLandslideLayer);
+                        bounds.push([lat, lng]);
+                    });
+
+                    if (bounds.length > 0) {
+                        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 12 });
+                        console.log("Map flew to bounds successfully!");
+                    }
+                } else {
+                    console.error("Map variable not found. Is window.permanentMap defined in map.js?");
+                    addMessage("⚠️ Data found, but the map is not loaded on this page.", 'ai');
                 }
             }
 
@@ -139,8 +188,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.key === 'Enter') sendChatMessage();
     });
 });
-// ========================================================
-
 
 
 // ================= DRAGGABLE DORAEMON LOGIC =================
@@ -154,59 +201,42 @@ document.addEventListener('DOMContentLoaded', () => {
     let hasMoved = false;
     let startX, startY, initialLeft, initialTop;
 
-    // When mouse goes down on Doraemon
     chatbotContainer.addEventListener('mousedown', (e) => {
-        // Don't drag if they are clicking the chat input
         if (e.target.tagName.toLowerCase() === 'input') return;
-
         isDragging = true;
         hasMoved = false;
-        
-        // Get current position
         const rect = chatbotContainer.getBoundingClientRect();
-        
-        // Change to absolute positioning based on current screen location
         chatbotContainer.style.right = 'auto';
         chatbotContainer.style.bottom = 'auto';
         chatbotContainer.style.left = rect.left + 'px';
         chatbotContainer.style.top = rect.top + 'px';
-
         startX = e.clientX;
         startY = e.clientY;
         initialLeft = rect.left;
         initialTop = rect.top;
-        
-        chatbotContainer.style.animation = 'none'; // Stop the floating bubble animation while dragging
+        chatbotContainer.style.animation = 'none'; 
     });
 
-    // When mouse moves
     document.addEventListener('mousemove', (e) => {
         if (!isDragging) return;
-        
         hasMoved = true;
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
-
         chatbotContainer.style.left = `${initialLeft + dx}px`;
         chatbotContainer.style.top = `${initialTop + dy}px`;
     });
 
-    // When mouse is released
     document.addEventListener('mouseup', () => {
         if (isDragging) {
             isDragging = false;
-            // Restart float animation
             chatbotContainer.style.animation = 'floatBubble 2s ease-in-out infinite';
         }
     });
 
-    // Handle Click (Open chat) - Only if they didn't drag it
     chatToggleBtn.addEventListener('click', (e) => {
         if (hasMoved) {
             e.preventDefault();
-            return; // Don't open chat if they were just dragging
+            return;
         }
-        // The open chat logic is already in your previous JS, 
-        // so this click will just bubble up to it.
     });
 });

@@ -42,7 +42,20 @@
       </div>
 
       <!-- Header Center Operational Status -->
-      <div class="header-center-status">
+      <div class="header-center-status" style="display: flex; align-items: center; gap: 15px;">
+        
+        <!-- NEW: Disaster Mode Icons -->
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <button id="btn-mode-earthquake" class="disaster-icon-btn active" title="View Earthquakes">
+                <i class="fa-solid fa-house-crack"></i>
+            </button>
+            <button id="btn-mode-landslide" class="disaster-icon-btn" title="View Landslides">
+                <i class="fa-solid fa-hill-rockslide"></i>
+            </button>
+        </div>
+
+        <div style="width:1px; height:20px; background-color:var(--border-color);"></div>
+
         <div>Active Events: <strong id="top-active-count">0</strong></div>
         <div style="width:1px; height:12px; background-color:var(--border-color);"></div>
         <div>Highest Mag: <strong id="top-highest-mag">0.0 Mw</strong></div>
@@ -266,6 +279,8 @@
   <script src="js/app.js"></script>
   <script src="js/map.js"></script>
   <script src="js/dashboard.js"></script>
+  <script src="js/landslides.js"></script> 
+  <script src="js/hospitals_map.js"></script>
 
 
 
@@ -306,7 +321,12 @@
     </div>
   </div>
   <!-- ======================================================== -->
-
+<button id="btn-mode-earthquake" class="disaster-icon-btn active" title="View Earthquakes">
+    <i class="fa-solid fa-house-crack"></i>
+</button>
+<button id="btn-mode-landslide" class="disaster-icon-btn" title="View Landslides">
+    <i class="fa-solid fa-hill-rockslide"></i>
+</button>
 
 
 
