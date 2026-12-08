@@ -956,8 +956,10 @@ body.map-page .live-time-badge {
   border: 1px solid var(--border-color);
   color: var(--text-secondary);
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   white-space: nowrap;
+  contain: layout style;
 }
 
 body.map-page .live-time-badge i { color: var(--accent); }

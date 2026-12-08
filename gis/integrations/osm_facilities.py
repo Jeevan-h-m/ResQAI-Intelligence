@@ -9,6 +9,7 @@ import osmnx as ox
 import pandas as pd
 
 from gis.integrations.location_mapper import haversine_distance_m
+from gis.integrations.osm_loader import run_overpass_with_resilience
 
 
 OSM_CACHE_DIR = "data/osm_cache"
@@ -41,12 +42,13 @@ def _validate_search(lat: float, lon: float, radius_m: float) -> None:
 
 
 def _query_features(lat: float, lon: float, radius_m: float, tags: dict):
-    """Run one OSMnx feature query using the shared on-disk cache."""
-    # Keep OSMnx cache configuration consistent with osm_loader.py.
-    os.makedirs(OSM_CACHE_DIR, exist_ok=True)
-    ox.settings.use_cache = True
-    ox.settings.cache_folder = OSM_CACHE_DIR
-    return ox.features_from_point((lat, lon), tags=tags, dist=radius_m)
+    """Run one OSMnx feature query using the shared resilient Overpass helper and cache."""
+    return run_overpass_with_resilience(
+        lambda: ox.features_from_point((lat, lon), tags=tags, dist=radius_m),
+        cache_dir=OSM_CACHE_DIR,
+        operation_name="features_from_point",
+        location_label=f"near ({lat:.4f}, {lon:.4f})",
+    )
 
 
 def _named_feature_points(features, column: str, wanted: set[str]) -> Iterator[tuple]:

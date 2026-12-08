@@ -10,28 +10,51 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Live Date & Time Updater in Top Bar
 function initLiveClock() {
-  const clockEl = document.getElementById('top-clock');
+  const topClockEl = document.getElementById('top-clock');
+  const liveClockEl = document.getElementById('live-clock');
+  const clockEl = topClockEl || liveClockEl;
   if (!clockEl) return;
 
+  const isCompactLive = !topClockEl && Boolean(liveClockEl);
+  let lastText = '';
+
   function update() {
+    if (document.hidden) return;
     const now = new Date();
-    const formattedDate = now.toLocaleDateString('en-US', {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    });
-    const formattedTime = now.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: true
-    });
-    clockEl.textContent = `${formattedDate} | ${formattedTime} UTC`;
+    let nextText;
+    if (isCompactLive) {
+      nextText = now.toISOString().slice(11, 19) + ' UTC';
+    } else {
+      const formattedDate = now.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+      const formattedTime = now.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+      nextText = `${formattedDate} | ${formattedTime} UTC`;
+    }
+    if (nextText !== lastText) {
+      lastText = nextText;
+      clockEl.textContent = nextText;
+    }
   }
 
   update();
-  setInterval(update, 1000);
+  const intervalId = setInterval(update, 1000);
+  const onVisibilityChange = () => {
+    if (!document.hidden) update();
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener('pagehide', () => {
+    clearInterval(intervalId);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, { once: true });
 }
 
 // Sidebar Active Navigation Link Setter

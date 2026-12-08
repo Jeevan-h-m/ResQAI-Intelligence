@@ -1,0 +1,58 @@
+[
+  {
+    "resource_id": "RES_CN_NUFU_AMB_01",
+    "resource_type": "ambulance",
+    "location_id": "LOC_CN_NUFU_EMS",
+    "available_quantity": 3,
+    "status": "available"
+  },
+  {
+    "resource_id": "RES_CN_NUFU_RESCUE_01",
+    "resource_type": "rescue_team",
+    "location_id": "LOC_CN_NUFU_EMS",
+    "available_quantity": 3,
+    "status": "available"
+  },
+  {
+    "resource_id": "RES_CN_NUFU_MED_01",
+    "resource_type": "medical_kit",
+    "location_id": "LOC_CN_NUFU_HOSP",
+    "available_quantity": 45,
+    "status": "available"
+  },
+  {
+    "resource_id": "RES_CN_NUFU_BEDS_01",
+    "resource_type": "shelter_bed",
+    "location_id": "LOC_CN_NUFU_SHELTER",
+    "available_quantity": 100,
+    "status": "available"
+  },
+  {
+    "resource_id": "RES_CN_NUFU_AMB_02",
+    "resource_type": "ambulance",
+    "location_id": "LOC_CN_NUFU_CLINIC",
+    "available_quantity": 1,
+    "status": "available"
+  },
+  {
+    "resource_id": "RES_CN_NUFU_RESCUE_02",
+    "resource_type": "rescue_team",
+    "location_id": "LOC_CN_NUFU_CLINIC",
+    "available_quantity": 1,
+    "status": "available"
+  },
+  {
+    "resource_id": "RES_CN_NUFU_MED_02",
+    "resource_type": "medical_kit",
+    "location_id": "LOC_CN_NUFU_CLINIC",
+    "available_quantity": 25,
+    "status": "available"
+  },
+  {
+    "resource_id": "RES_CN_NUFU_BEDS_02",
+    "resource_type": "shelter_bed",
+    "location_id": "LOC_CN_NUFU_HOSP",
+    "available_quantity": 35,
+    "status": "available"
+  }
+]

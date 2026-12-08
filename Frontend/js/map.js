@@ -16,10 +16,69 @@ const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright
 const SAT_ATTRIBUTION = 'Imagery &copy; Esri';
 
 let allEarthquakes = [];       // latest data from the backend
+let earthquakeById = new Map(); // O(1) lookup by source_event_id
 let baseLayer = null;          // current Leaflet tile layer
 let satelliteEnabled = false;  // street <-> satellite toggle state
 let mapSelectedEventId = null;    // incident highlighted in the panel
 let mapResizeObserver = null;
+let mapResizeHandler = null;
+let mapInvalidateRafId = null;
+let mapInitTimeoutId = null;
+let magFilterRafId = null;
+let clockFallbackTimerId = null;
+let clockFallbackIntervalId = null;
+let lastRenderedFeedKey = null;
+
+function setEarthquakesData(earthquakes) {
+  allEarthquakes = Array.isArray(earthquakes) ? earthquakes : [];
+  earthquakeById = new Map();
+  for (const eq of allEarthquakes) {
+    if (eq && eq.source_event_id !== undefined && eq.source_event_id !== null) {
+      earthquakeById.set(String(eq.source_event_id), eq);
+    }
+  }
+}
+
+function scheduleMapInvalidateSize() {
+  if (!mapInstance || document.hidden || mapInvalidateRafId !== null) return;
+  mapInvalidateRafId = requestAnimationFrame(() => {
+    mapInvalidateRafId = null;
+    if (mapInstance && !document.hidden) {
+      mapInstance.invalidateSize();
+    }
+  });
+}
+
+function cleanupMapResources() {
+  if (mapResizeObserver) {
+    mapResizeObserver.disconnect();
+    mapResizeObserver = null;
+  }
+  if (mapResizeHandler) {
+    window.removeEventListener('resize', mapResizeHandler);
+    mapResizeHandler = null;
+  }
+  if (mapInvalidateRafId !== null) {
+    cancelAnimationFrame(mapInvalidateRafId);
+    mapInvalidateRafId = null;
+  }
+  if (mapInitTimeoutId !== null) {
+    clearTimeout(mapInitTimeoutId);
+    mapInitTimeoutId = null;
+  }
+  if (magFilterRafId !== null) {
+    cancelAnimationFrame(magFilterRafId);
+    magFilterRafId = null;
+  }
+  if (clockFallbackTimerId !== null) {
+    clearTimeout(clockFallbackTimerId);
+    clockFallbackTimerId = null;
+  }
+  if (clockFallbackIntervalId !== null) {
+    clearInterval(clockFallbackIntervalId);
+    clockFallbackIntervalId = null;
+  }
+}
 
 /* ---------- Small helpers (safe even if utils.js / app.js are unavailable) ---------- */
 function safeText(value) {
@@ -148,25 +207,27 @@ function initMapComponent(containerId, earthquakes = []) {
 
   renderEarthquakeSymbolMarkers(earthquakes);
 
+  // On small maps the legend would cover too much of the canvas, so start it collapsed.
+  // Read layout width before scheduling resize invalidation to avoid forced reflow.
+  const containerWidth = container.clientWidth;
+  const legend = document.querySelector('.map-legend');
+  if (legend) legend.open = containerWidth >= 700;
+
   // Keep the canvas correct when the container changes size
   // (window resize, sidebar drawer, panel reflow, orientation change).
   if (mapResizeObserver) mapResizeObserver.disconnect();
   if (typeof ResizeObserver !== 'undefined') {
     mapResizeObserver = new ResizeObserver(() => {
-      if (mapInstance) mapInstance.invalidateSize();
+      scheduleMapInvalidateSize();
     });
     mapResizeObserver.observe(container);
   }
 
-  setTimeout(() => {
-    if (mapInstance) {
-      mapInstance.invalidateSize();
-    }
+  if (mapInitTimeoutId !== null) clearTimeout(mapInitTimeoutId);
+  mapInitTimeoutId = setTimeout(() => {
+    mapInitTimeoutId = null;
+    scheduleMapInvalidateSize();
   }, 200);
-
-  // On small maps the legend would cover too much of the canvas, so start it collapsed.
-  const legend = document.querySelector('.map-legend');
-  if (legend) legend.open = container.clientWidth >= 700;
 
   return mapInstance;
 }
@@ -238,6 +299,9 @@ function drawGISRoutes(plan, twinState) {
         ])
     );
 
+    // Draw mapped origin and destination markers (deduplicated per locationId).
+    const drawnEndpointIds = new Set();
+
     for (const [routeName, route] of Object.entries(routes)) {
 
         if (!route.found) continue;
@@ -294,10 +358,11 @@ function drawGISRoutes(plan, twinState) {
 
         window.resqaiRouteLines[routeName] = line;
 
-        // Draw mapped origin and destination markers.
+        // Draw mapped origin and destination markers once per endpoint.
         const [startId, destinationId] = routeName.split("->");
 
         for (const locationId of [startId, destinationId]) {
+            if (!locationId || drawnEndpointIds.has(locationId)) continue;
 
             let coord = locationCoordinates.get(locationId);
 
@@ -313,6 +378,7 @@ function drawGISRoutes(plan, twinState) {
             }
 
             if (!coord) continue;
+            drawnEndpointIds.add(locationId);
 
             L.circleMarker(coord, {
                 radius: 7,
@@ -442,7 +508,11 @@ function renderGISPlanningResults(plan) {
 
     const routeEntries = Object.entries(routes);
     const locations = plan?.mapped_locations || window.resqaiDigitalTwinState?.locations || [];
-    const locationName = id => locations.find(l => l.location_id === id)?.name;
+    const locationNameMap = new Map();
+    for (const loc of locations) {
+        if (loc && loc.location_id) locationNameMap.set(loc.location_id, loc.name);
+    }
+    const locationName = id => locationNameMap.get(id);
 
     const provenanceEl = document.getElementById('gis-provenance-banner');
     if (provenanceEl) {
@@ -473,69 +543,68 @@ function renderGISPlanningResults(plan) {
     document.querySelector('.gis-card-unmet')?.classList.toggle('is-alert', unmetDemands.length > 0);
     document.querySelector('.gis-card-allocs')?.classList.toggle('is-ok', assignments.length > 0);
 
-    // Render calculated routes.
-    routesList.replaceChildren();
-
+    // Render calculated routes in a single batched fragment.
+    const routesFragment = document.createDocumentFragment();
     if (routeEntries.length === 0) {
-        routesList.appendChild(el('p', '', 'No routes were checked.'));
+        routesFragment.appendChild(el('p', '', 'No routes were checked.'));
+    } else {
+        routeEntries.forEach(([routeName, route]) => {
+            const [fromId, toId] = routeName.split('->');
+            const pretty = routeName.replace("->", " → ");
+            const found = Boolean(route.found);
+
+            const item = el('button', `gis-item${found ? '' : ' is-failed'}`);
+            item.type = 'button';
+            item.setAttribute('aria-label', found
+                ? `${pretty}: ${Number(route.total_cost).toFixed(2)} min. Show on map.`
+                : `${pretty}: No valid route`);
+
+            const main = el('div', 'gis-item-main');
+            main.appendChild(el('div', 'gis-item-title', pretty));
+            const names = [locationName(fromId), locationName(toId)].filter(Boolean);
+            if (names.length === 2) main.appendChild(el('div', 'gis-item-sub', `${names[0]} → ${names[1]}`));
+
+            const chip = el('span', `chip ${found ? 'ok' : 'bad'}`,
+                found ? `${Number(route.total_cost).toFixed(2)} min` : 'No valid route');
+
+            item.append(main, chip);
+            if (found) item.addEventListener('click', () => focusRoute(routeName));
+            else item.disabled = true;
+            routesFragment.appendChild(item);
+        });
     }
+    routesList.replaceChildren(routesFragment);
 
-    routeEntries.forEach(([routeName, route]) => {
-        const [fromId, toId] = routeName.split('->');
-        const pretty = routeName.replace("->", " → ");
-        const found = Boolean(route.found);
-
-        const item = el('button', `gis-item${found ? '' : ' is-failed'}`);
-        item.type = 'button';
-        item.setAttribute('aria-label', found
-            ? `${pretty}: ${Number(route.total_cost).toFixed(2)} min. Show on map.`
-            : `${pretty}: No valid route`);
-
-        const main = el('div', 'gis-item-main');
-        main.appendChild(el('div', 'gis-item-title', pretty));
-        const names = [locationName(fromId), locationName(toId)].filter(Boolean);
-        if (names.length === 2) main.appendChild(el('div', 'gis-item-sub', `${names[0]} → ${names[1]}`));
-
-        const chip = el('span', `chip ${found ? 'ok' : 'bad'}`,
-            found ? `${Number(route.total_cost).toFixed(2)} min` : 'No valid route');
-
-        item.append(main, chip);
-        if (found) item.addEventListener('click', () => focusRoute(routeName));
-        else item.disabled = true;
-        routesList.appendChild(item);
-    });
-
-    // Render resource assignments.
-    allocationsList.replaceChildren();
-
+    // Render resource assignments in a single batched fragment.
+    const allocFragment = document.createDocumentFragment();
     if (assignments.length === 0) {
-        allocationsList.appendChild(el('p', '', 'No resource allocations available.'));
+        allocFragment.appendChild(el('p', '', 'No resource allocations available.'));
     } else {
         assignments.forEach(assignment => {
-        const item = el('div', 'gis-item is-alloc');
-        const travelTimeLabel = formatTravelCost(assignment.travel_cost, travelCostUnit);
+            const item = el('div', 'gis-item is-alloc');
+            const travelTimeLabel = formatTravelCost(assignment.travel_cost, travelCostUnit);
 
-        item.setAttribute(
-            'aria-label',
-            `${assignment.quantity} ${assignment.resource_type} from ${assignment.from_location_id} ` +
-            `to ${assignment.zone_id} (travel time: ${travelTimeLabel})`
-        );
+            item.setAttribute(
+                'aria-label',
+                `${assignment.quantity} ${assignment.resource_type} from ${assignment.from_location_id} ` +
+                `to ${assignment.zone_id} (travel time: ${travelTimeLabel})`
+            );
 
-        const main = el('div', 'gis-item-main');
-        main.appendChild(el('div', 'gis-item-title', `${assignment.quantity} × ${assignment.resource_type}`));
-        main.appendChild(el('div', 'gis-item-sub',
-            `${assignment.from_location_id} → ${assignment.zone_id}`));
+            const main = el('div', 'gis-item-main');
+            main.appendChild(el('div', 'gis-item-title', `${assignment.quantity} × ${assignment.resource_type}`));
+            main.appendChild(el('div', 'gis-item-sub',
+                `${assignment.from_location_id} → ${assignment.zone_id}`));
 
-        item.append(main, el('span', 'chip neutral', travelTimeLabel));
-        allocationsList.appendChild(item);
-      });
+            item.append(main, el('span', 'chip neutral', travelTimeLabel));
+            allocFragment.appendChild(item);
+        });
     }
+    allocationsList.replaceChildren(allocFragment);
 
-    // Render unmet resource demands.
-    unmetList.replaceChildren();
-
+    // Render unmet resource demands in a single batched fragment.
+    const unmetFragment = document.createDocumentFragment();
     if (unmetDemands.length === 0) {
-        unmetList.appendChild(el('p', '', 'No unmet demands reported.'));
+        unmetFragment.appendChild(el('p', '', 'No unmet demands reported.'));
     } else {
         unmetDemands.forEach(demand => {
             const quantity = demand.unmet_quantity ?? demand.quantity ?? "quantity unknown";
@@ -554,9 +623,10 @@ function renderGISPlanningResults(plan) {
             if (demand.reason) {
                 main.appendChild(el('div', 'gis-item-sub', `Reason: ${demand.reason.replace(/_/g, ' ')}`));
             }
-            unmetList.appendChild(item);
+            unmetFragment.appendChild(item);
         });
     }
+    unmetList.replaceChildren(unmetFragment);
 }
 
 function setPlanningState(state, message) {
@@ -586,75 +656,114 @@ function clearEarthquakeMarkers() {
   mapMarkerDict = {};
 }
 
+function buildEarthquakeIcon(eq) {
+  const { cls: markerStyleClass, icon: iconClass } = magnitudeInfo(eq.magnitude);
+  const markerHtml = `
+    <div class="symbol-map-marker" id="marker-symbol-${safeText(eq.source_event_id)}">
+      <div class="marker-symbol-box ${markerStyleClass}">
+        <i class="fa-solid ${iconClass}"></i>
+      </div>
+    </div>
+  `;
+  return L.divIcon({
+    className: 'gis-map-pin',
+    html: markerHtml,
+    iconSize: [32, 32],
+    iconAnchor: [16, 16]
+  });
+}
+
+function buildEarthquakePopupHtml(eq) {
+  const { mag, color: magColor } = magnitudeInfo(eq.magnitude);
+  return `
+    <div class="map-popup-callout">
+      <div class="popup-head">
+        <span class="mono" style="color:var(--text-muted);">#${safeText(eq.source_event_id)}</span>
+        <span class="popup-mag" style="color:${magColor}">Mag ${mag.toFixed(1)}</span>
+      </div>
+      <div class="popup-place">${safeText(eq.place)}</div>
+      <div style="font-size:12px; color:var(--text-secondary); line-height:1.45;">
+        Depth: ${safeText(eq.depth_km)} km | ${safeText(relativeTime(eq.event_time))}
+      </div>
+    </div>
+  `;
+}
+
+function markerSignature(eq) {
+  return `${Number(eq.latitude)}|${Number(eq.longitude)}|${Number(eq.magnitude) || 0}|${eq.place ?? ''}|${eq.depth_km ?? ''}|${eq.event_time ?? ''}`;
+}
+
 function renderEarthquakeSymbolMarkers(earthquakes) {
   if (!mapInstance) return;
 
-  clearEarthquakeMarkers();
+  setEarthquakesData(earthquakes);
+  const nextIds = new Set();
 
-  earthquakes.forEach(eq => {
-    if (hasValidCoordinates(eq) && eq.source_event_id) {
-      const { mag, cls: markerStyleClass, icon: iconClass, color: magColor } = magnitudeInfo(eq.magnitude);
+  for (const eq of allEarthquakes) {
+    if (!hasValidCoordinates(eq) || !eq.source_event_id) continue;
+    const id = String(eq.source_event_id);
+    nextIds.add(id);
 
-      const markerHtml = `
-        <div class="symbol-map-marker" id="marker-symbol-${safeText(eq.source_event_id)}">
-          <div class="marker-symbol-box ${markerStyleClass}">
-            <i class="fa-solid ${iconClass}"></i>
-          </div>
-        </div>
-      `;
+    const lat = Number(eq.latitude);
+    const lng = Number(eq.longitude);
+    const sig = markerSignature(eq);
+    const existing = mapMarkerDict[id];
 
-      const customIcon = L.divIcon({
-        className: 'gis-map-pin',
-        html: markerHtml,
-        iconSize: [32, 32],
-        iconAnchor: [16, 16]
-      });
+    if (existing) {
+      if (existing.signature !== sig) {
+        if (existing.lat !== lat || existing.lng !== lng) {
+          existing.marker.setLatLng([lat, lng]);
+          existing.lat = lat;
+          existing.lng = lng;
+        }
+        existing.marker.setIcon(buildEarthquakeIcon(eq));
+        existing.marker.setPopupContent(buildEarthquakePopupHtml(eq));
+        existing.signature = sig;
+      }
+      continue;
+    }
 
-    const marker = L.marker([Number(eq.latitude), Number(eq.longitude)], {
-      icon: customIcon,
-      eventId: String(eq.source_event_id),
+    const { mag } = magnitudeInfo(eq.magnitude);
+    const marker = L.marker([lat, lng], {
+      icon: buildEarthquakeIcon(eq),
+      eventId: id,
       keyboard: true,
       title: `Magnitude ${mag.toFixed(1)} - ${eq.place ?? ''}`
     }).addTo(mapInstance);
 
-      // Map callout tooltip
-      marker.bindPopup(`
-        <div class="map-popup-callout">
-          <div class="popup-head">
-            <span class="mono" style="color:var(--text-muted);">#${safeText(eq.source_event_id)}</span>
-            <span class="popup-mag" style="color:${magColor}">Mag ${mag.toFixed(1)}</span>
-          </div>
-          <div class="popup-place">${safeText(eq.place)}</div>
-          <div style="font-size:12px; color:var(--text-secondary); line-height:1.45;">
-            Depth: ${safeText(eq.depth_km)} km | ${safeText(relativeTime(eq.event_time))}
-          </div>
-        </div>
-      `, {
-        closeButton: false,
-        className: 'gis-popup-container'
-      });
+    marker.bindPopup(buildEarthquakePopupHtml(eq), {
+      closeButton: false,
+      className: 'gis-popup-container'
+    });
 
-      // Clicking a marker selects the incident and shows its details in the panel.
-      marker.on('click', () => {
-        selectIncident(eq.source_event_id, { focus: false });
+    // Clicking a marker selects the incident and shows its details in the panel.
+    marker.on('click', () => {
+      selectIncident(eq.source_event_id, { focus: false });
 
-        // Pages that define the incident-brief drawer still get their original behaviour.
-        if (typeof selectEarthquakeAndOpenBrief === 'function') {
-          try { selectEarthquakeAndOpenBrief(eq.source_event_id); } catch (e) { }
-        }
-      });
+      // Pages that define the incident-brief drawer still get their original behaviour.
+      if (typeof selectEarthquakeAndOpenBrief === 'function') {
+        try { selectEarthquakeAndOpenBrief(eq.source_event_id); } catch (e) { }
+      }
+    });
 
-      mapMarkerDict[eq.source_event_id] = { marker, lat: eq.latitude, lng: eq.longitude };
+    mapMarkerDict[id] = { marker, lat: eq.latitude, lng: eq.longitude, signature: sig };
+  }
+
+  // Remove markers no longer in the dataset.
+  for (const existingId of Object.keys(mapMarkerDict)) {
+    if (!nextIds.has(existingId)) {
+      try { mapMarkerDict[existingId].marker.remove(); } catch (e) { }
+      delete mapMarkerDict[existingId];
     }
-  });
+  }
 
   // With a single event (the Uttarkashi scenario) open its popup straight away.
   // With many events, auto-opening every popup would just leave the last one open.
-  if (earthquakes.length === 1) {
-    const only = mapMarkerDict[earthquakes[0].source_event_id];
+  if (allEarthquakes.length === 1 && allEarthquakes[0].source_event_id) {
+    const only = mapMarkerDict[String(allEarthquakes[0].source_event_id)];
     if (only) {
       setTimeout(() => only.marker.openPopup(), 500);
-      selectIncident(earthquakes[0].source_event_id, { focus: false });
+      selectIncident(allEarthquakes[0].source_event_id, { focus: false });
     }
   }
 }
@@ -669,14 +778,24 @@ function focusMapOnPin(eventId) {
   highlightMarker(eventId);
 }
 
+let lastHighlightedMarkerId = null;
+
 function highlightMarker(eventId) {
-  document.querySelectorAll('.symbol-map-marker').forEach(node => node.classList.remove('is-selected'));
-  const target = document.getElementById(`marker-symbol-${eventId}`);
-  if (target) target.classList.add('is-selected');
+  const nextId = eventId !== null && eventId !== undefined ? String(eventId) : null;
+  if (lastHighlightedMarkerId && lastHighlightedMarkerId !== nextId) {
+    const prev = document.getElementById(`marker-symbol-${lastHighlightedMarkerId}`);
+    if (prev) prev.classList.remove('is-selected');
+  }
+  if (nextId) {
+    const target = document.getElementById(`marker-symbol-${nextId}`);
+    if (target) target.classList.add('is-selected');
+  }
+  lastHighlightedMarkerId = nextId;
 }
 
 function findEarthquake(eventId) {
-  return allEarthquakes.find(eq => String(eq.source_event_id) === String(eventId));
+  const key = String(eventId);
+  return earthquakeById.get(key) || allEarthquakes.find(eq => String(eq.source_event_id) === key);
 }
 
 function selectIncident(eventId, { focus = true } = {}) {
@@ -693,13 +812,20 @@ function selectIncident(eventId, { focus = true } = {}) {
     setPlanningState('idle', `Selected ${eq.place || eventId}. Ready to run GIS planning.`);
   }
 
+  const prevSelectedId = mapSelectedEventId;
   mapSelectedEventId = String(eventId);
   highlightMarker(eventId);
   renderIncidentDetail(eq);
 
-  document.querySelectorAll('.gis-event').forEach(row => {
-    row.classList.toggle('is-selected', row.dataset.eventId === mapSelectedEventId);
-  });
+  const feedList = document.getElementById('gis-events-list');
+  if (feedList) {
+    if (prevSelectedId && prevSelectedId !== mapSelectedEventId) {
+      const prevRow = feedList.querySelector(`.gis-event[data-event-id="${CSS.escape(prevSelectedId)}"]`);
+      if (prevRow) prevRow.classList.remove('is-selected');
+    }
+    const nextRow = feedList.querySelector(`.gis-event[data-event-id="${CSS.escape(mapSelectedEventId)}"]`);
+    if (nextRow) nextRow.classList.add('is-selected');
+  }
 
   if (focus) {
     scrollMapIntoViewOnMobile();
@@ -756,21 +882,27 @@ function renderIncidentDetail(eq) {
   card.appendChild(actions);
 }
 
-function renderEventFeed() {
+function renderEventFeed(visibleEvents) {
   const list = document.getElementById('gis-events-list');
   if (!list) return;
 
-  const slider = document.getElementById('mag-slider');
-  const minimum = slider ? Number(slider.value) : 0;
+  let visible = visibleEvents;
+  if (!visible) {
+    const slider = document.getElementById('mag-slider');
+    const minimum = slider ? Number(slider.value) : 0;
+    visible = allEarthquakes.filter(eq => eq.source_event_id && (Number(eq.magnitude) || 0) >= minimum);
+  }
 
-  const visible = allEarthquakes
-    .filter(eq => eq.source_event_id && (Number(eq.magnitude) || 0) >= minimum)
+  const sorted = [...visible]
+    .filter(eq => eq.source_event_id)
     .sort((a, b) => (Number(b.magnitude) || 0) - (Number(a.magnitude) || 0));
 
-  list.replaceChildren();
+  const feedKey = sorted.slice(0, 200).map(eq => `${eq.source_event_id}:${eq.magnitude}`).join('|') + `|sel:${mapSelectedEventId ?? ''}`;
+  if (feedKey === lastRenderedFeedKey) return;
+  lastRenderedFeedKey = feedKey;
 
-  if (visible.length === 0) {
-    list.appendChild(el('p', 'gis-empty',
+  if (sorted.length === 0) {
+    list.replaceChildren(el('p', 'gis-empty',
       allEarthquakes.length === 0
         ? 'No seismic events are available.'
         : 'No events match the current magnitude filter.'));
@@ -778,7 +910,7 @@ function renderEventFeed() {
   }
 
   const fragment = document.createDocumentFragment();
-  visible.slice(0, 200).forEach(eq => {
+  sorted.slice(0, 200).forEach(eq => {
     const info = magnitudeInfo(eq.magnitude);
     const row = el('button', `gis-event${String(eq.source_event_id) === mapSelectedEventId ? ' is-selected' : ''}`);
     row.type = 'button';
@@ -795,11 +927,10 @@ function renderEventFeed() {
     row.addEventListener('click', () => selectIncident(eq.source_event_id, { focus: true }));
     fragment.appendChild(row);
   });
-  list.appendChild(fragment);
+  list.replaceChildren(fragment);
 }
 
-function updateSeismicStats(minimumMagnitude) {
-  const visible = allEarthquakes.filter(eq => (Number(eq.magnitude) || 0) >= minimumMagnitude);
+function updateSeismicStats(visible) {
   const eventsEl = document.getElementById('gis-events-count');
   const peakEl = document.getElementById('gis-peak-mag');
 
@@ -809,8 +940,16 @@ function updateSeismicStats(minimumMagnitude) {
       peakEl.textContent = '—';
       peakEl.removeAttribute('title');
     } else {
-      const peak = visible.reduce((a, b) => ((Number(b.magnitude) || 0) > (Number(a.magnitude) || 0) ? b : a));
-      peakEl.textContent = (Number(peak.magnitude) || 0).toFixed(1);
+      let peak = visible[0];
+      let peakMag = Number(peak.magnitude) || 0;
+      for (let i = 1; i < visible.length; i++) {
+        const m = Number(visible[i].magnitude) || 0;
+        if (m > peakMag) {
+          peak = visible[i];
+          peakMag = m;
+        }
+      }
+      peakEl.textContent = peakMag.toFixed(1);
       peakEl.title = peak.place || '';
     }
   }
@@ -852,15 +991,24 @@ function applyMagnitudeFilter() {
     });
   }
 
+  const visibleEvents = allEarthquakes.filter(
+    eq => (Number(eq.magnitude) || 0) >= minimumMagnitude
+  );
+
   if (activeCount) {
-    const visibleCount = allEarthquakes.filter(
-      eq => Number(eq.magnitude || 0) >= minimumMagnitude
-    ).length;
-    activeCount.textContent = String(visibleCount);
+    activeCount.textContent = String(visibleEvents.length);
   }
 
-  updateSeismicStats(minimumMagnitude);
-  renderEventFeed();
+  updateSeismicStats(visibleEvents);
+  renderEventFeed(visibleEvents);
+}
+
+function scheduleMagnitudeFilter() {
+  if (magFilterRafId !== null) return;
+  magFilterRafId = requestAnimationFrame(() => {
+    magFilterRafId = null;
+    applyMagnitudeFilter();
+  });
 }
 
 /* ==========================================================================
@@ -1018,13 +1166,22 @@ function initClockFallback() {
   const clock = document.getElementById('live-clock');
   if (!clock) return;
   // app.js normally drives the clock; only step in if it has not replaced the placeholder.
-  setTimeout(() => {
+  if (clockFallbackTimerId !== null) clearTimeout(clockFallbackTimerId);
+  clockFallbackTimerId = setTimeout(() => {
+    clockFallbackTimerId = null;
     if (!/loading/i.test(clock.textContent)) return;
+    let lastText = '';
     const tick = () => {
-      clock.textContent = new Date().toISOString().slice(11, 19) + ' UTC';
+      if (document.hidden) return;
+      const nextText = new Date().toISOString().slice(11, 19) + ' UTC';
+      if (nextText !== lastText) {
+        lastText = nextText;
+        clock.textContent = nextText;
+      }
     };
     tick();
-    setInterval(tick, 1000);
+    if (clockFallbackIntervalId !== null) clearInterval(clockFallbackIntervalId);
+    clockFallbackIntervalId = setInterval(tick, 1000);
   }, 1500);
 }
 
@@ -1059,12 +1216,10 @@ async function loadEarthquakeData() {
     }
 
     const response = await ResQAPI.getEarthquakes();
-    allEarthquakes = Array.isArray(response.earthquakes)
-      ? response.earthquakes
-      : [];
+    setEarthquakesData(response.earthquakes);
   } catch (error) {
     ok = false;
-    allEarthquakes = [];
+    setEarthquakesData([]);
     console.error('Standalone map initialization failed:', error);
     showMapError('Check that the backend is running and the browser console for details. GIS planning can still be run.');
   }
@@ -1076,7 +1231,7 @@ async function loadEarthquakeData() {
     renderEarthquakeSymbolMarkers(allEarthquakes);
   }
 
-  if (!allEarthquakes.some(eq => String(eq.source_event_id) === mapSelectedEventId)) {
+  if (mapSelectedEventId && !findEarthquake(mapSelectedEventId)) {
     mapSelectedEventId = null;
     const card = document.getElementById('gis-incident-detail');
     if (card) {
@@ -1116,7 +1271,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Controls are wired before data arrives so they never feel dead.
   if (magnitudeSlider) {
-    magnitudeSlider.addEventListener('input', applyMagnitudeFilter);
+    magnitudeSlider.addEventListener('input', scheduleMagnitudeFilter);
   }
 
   // Reset the map to its initial view.
@@ -1152,9 +1307,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     retryButton.addEventListener('click', () => loadEarthquakeData());
   }
 
-  window.addEventListener('resize', () => {
-    if (mapInstance) mapInstance.invalidateSize();
-  });
+  if (mapResizeHandler) window.removeEventListener('resize', mapResizeHandler);
+  mapResizeHandler = () => scheduleMapInvalidateSize();
+  window.addEventListener('resize', mapResizeHandler);
+  window.addEventListener('pagehide', cleanupMapResources, { once: true });
 
   await loadEarthquakeData();
 });

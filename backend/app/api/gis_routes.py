@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from backend.app.integrations.routing_client import (
@@ -12,6 +13,8 @@ from backend.app.integrations.routing_client import (
 )
 from backend.app.schemas.gis_planning import GenericDisasterPlanRequest
 from digital_twin.builder import build_twin_state
+from gis.input_validation import validate_generic_input
+from gis.integrations.osm_loader import OSMUnavailableError
 
 router = APIRouter(
     prefix="/api/v1/gis",
@@ -104,11 +107,29 @@ def create_gis_response_plan(payload: dict[str, Any]):
         ) from exc
 
 
+def _osm_unavailable_response(exc: OSMUnavailableError) -> JSONResponse:
+    """Return a structured, retryable HTTP 503 response when OSM providers fail."""
+    return JSONResponse(
+        status_code=503,
+        content={
+            "error_code": "OSM_PROVIDER_UNAVAILABLE",
+            "retryable": True,
+            "message": (
+                "OpenStreetMap road network data could not be retrieved from the "
+                "configured providers. Please retry shortly."
+            ),
+            "detail": str(exc),
+        },
+    )
+
+
 @router.post("/osm-plan")
 def create_osm_response_plan(payload: dict[str, Any]):
     """Generate a disaster response plan using OpenStreetMap routing."""
     try:
         return create_osm_plan(payload)
+    except OSMUnavailableError as exc:
+        return _osm_unavailable_response(exc)
     except (FileNotFoundError, ValueError, KeyError, TypeError) as exc:
         raise HTTPException(
             status_code=422,
@@ -121,11 +142,62 @@ def create_osm_response_plan(payload: dict[str, Any]):
         ) from exc
 
 
+SAMPLE_GENERIC_INPUT: dict[str, Any] = {
+    "disaster": {
+        "disaster_id": "SAMPLE-FLOOD-01", "disaster_type": "flood", "disaster_name": "Sample flood drill",
+        "latitude": 12.9716, "longitude": 77.5946, "severity": "high", "data_source": "user_supplied",
+    },
+    "affected_zones": [
+        {"zone_id": "ZONE_A", "name": "Riverside Colony", "latitude": 12.9800, "longitude": 77.6050,
+         "priority": 3, "affected_population": 4200,
+         "resource_requirements": [{"resource_type": "water", "required_quantity": 60},
+                                   {"resource_type": "medical_kit", "required_quantity": 20}]},
+        {"zone_id": "ZONE_B", "name": "Lakeside Ward", "latitude": 12.9600, "longitude": 77.5800,
+         "priority": 2, "affected_population": 1800,
+         "resource_requirements": [{"resource_type": "water", "required_quantity": 40}]},
+    ],
+    "facilities": [
+        {"facility_id": "DEPOT_1", "name": "Central Depot", "facility_type": "resource_station",
+         "latitude": 12.9650, "longitude": 77.5900,
+         "available_resources": [{"resource_id": "R_WATER_1", "resource_type": "water", "quantity": 80},
+                                 {"resource_id": "R_MED_1", "resource_type": "medical_kit", "quantity": 15}]},
+        {"facility_id": "DEPOT_2", "name": "North Depot", "facility_type": "resource_station",
+         "latitude": 12.9900, "longitude": 77.6000,
+         "available_resources": [{"resource_id": "R_WATER_2", "resource_type": "water", "quantity": 30}]},
+    ],
+    "routing_mode": "auto",
+}
+
+
+@router.get("/plan-generic/sample")
+def get_generic_plan_sample():
+    """Return a ready-to-edit example of the custom-zone input format."""
+    return SAMPLE_GENERIC_INPUT
+
+
+@router.post("/plan-generic/validate")
+def validate_generic_plan_input(payload: dict[str, Any]):
+    """Check custom zone/facility input without running the planner."""
+    return validate_generic_input(payload)
+
+
 @router.post("/plan-generic")
 def create_generic_disaster_plan(request: GenericDisasterPlanRequest):
-    """Generate a location-independent OSM GIS response plan for any disaster type and arbitrary zones."""
+    """Generate a location-independent GIS response plan for any disaster type and arbitrary zones.
+
+    The request is cross-checked first (unknown facility ids, duplicate ids, ...); any
+    blocking problem is returned as a 422 listing every issue, not just the first.
+    With routing_mode="osm", an unreachable OpenStreetMap still yields the structured 503.
+    """
+    report = validate_generic_input(request.model_dump())
+    if not report["valid"]:
+        raise HTTPException(status_code=422, detail={"message": "Invalid disaster planning input", **report})
     try:
-        return create_osm_plan(request.model_dump())
+        plan = create_osm_plan(request.model_dump())
+        plan["input_validation"] = report
+        return plan
+    except OSMUnavailableError as exc:
+        return _osm_unavailable_response(exc)
     except (FileNotFoundError, ValueError, KeyError, TypeError) as exc:
         raise HTTPException(
             status_code=422,
@@ -170,6 +242,8 @@ def recalculate_gis_plan(request: RecalculateRequest | None = None):
         if req.baseline_plan is not None:
             response["route_changes"] = _compute_route_changes(req.baseline_plan, plan)
         return response
+    except OSMUnavailableError as exc:
+        return _osm_unavailable_response(exc)
     except (FileNotFoundError, ValueError, KeyError, TypeError) as exc:
         raise HTTPException(status_code=422, detail=f"Recalculation failed: {exc}") from exc
     except Exception as exc:

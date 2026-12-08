@@ -17,8 +17,30 @@ const ResQAPI = {
   async request(path, options = {}) {
     const response = await this.fetchWithTimeout(`${API_CONFIG.baseUrl}${path}`, options);
     if (!response.ok) {
-      const detail = await response.text();
-      throw new Error(`API ${path} failed: HTTP ${response.status} - ${detail}`);
+      const rawText = await response.text();
+      let friendlyMessage = rawText;
+      let structuredDetail = null;
+      try {
+        const parsed = JSON.parse(rawText);
+        if (parsed && typeof parsed === 'object') {
+          structuredDetail = parsed.detail ?? null;
+          if (typeof parsed.message === 'string' && parsed.message.trim()) {
+            friendlyMessage = parsed.error_code
+              ? `[${parsed.error_code}] ${parsed.message}`
+              : parsed.message;
+          } else if (typeof parsed.detail === 'string' && parsed.detail.trim()) {
+            friendlyMessage = parsed.detail;
+          } else if (parsed.detail && typeof parsed.detail.message === 'string') {
+            friendlyMessage = parsed.detail.message;
+          }
+        }
+      } catch (e) {
+        // Keep rawText if response is not JSON.
+      }
+      const apiError = new Error(`API ${path} failed: HTTP ${response.status} - ${friendlyMessage}`);
+      apiError.status = response.status;
+      apiError.detail = structuredDetail;
+      throw apiError;
     }
     return await response.json();
   },
@@ -137,6 +159,28 @@ const ResQAPI = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mode, payload, baseline_plan: baselinePlan }),
+      timeoutMs: options.timeoutMs ?? API_CONFIG.gisTimeoutMs,
+      signal: options.signal
+    });
+  },
+
+  async getGenericSample() {
+    return this.request('/gis/plan-generic/sample');
+  },
+
+  async validateGenericInput(payload) {
+    return this.request('/gis/plan-generic/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  },
+
+  async planGeneric(payload, options = {}) {
+    return this.request('/gis/plan-generic', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
       timeoutMs: options.timeoutMs ?? API_CONFIG.gisTimeoutMs,
       signal: options.signal
     });
