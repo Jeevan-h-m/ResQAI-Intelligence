@@ -88,8 +88,8 @@ def system_status():
         try:
             conn = get_connection()
             mysql_connected = bool(conn and conn.is_connected())
-        except mysql.connector.Error as exc:
-            mysql_error = str(exc)
+        except mysql.connector.Error:
+            mysql_error = "Database connection failed."
         finally:
             if conn is not None:
                 conn.close()

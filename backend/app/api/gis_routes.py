@@ -1,6 +1,7 @@
 """GIS routing, optimization, and dynamic rerouting endpoints."""
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -20,6 +21,8 @@ router = APIRouter(
     prefix="/api/v1/gis",
     tags=["GIS Routing and Resource Optimization"],
 )
+
+logger = logging.getLogger(__name__)
 
 
 class RecalculateRequest(BaseModel):
@@ -107,7 +110,7 @@ def create_gis_response_plan(payload: dict[str, Any]):
         ) from exc
 
 
-def _osm_unavailable_response(exc: OSMUnavailableError) -> JSONResponse:
+def _osm_unavailable_response() -> JSONResponse:
     """Return a structured, retryable HTTP 503 response when OSM providers fail."""
     return JSONResponse(
         status_code=503,
@@ -118,7 +121,7 @@ def _osm_unavailable_response(exc: OSMUnavailableError) -> JSONResponse:
                 "OpenStreetMap road network data could not be retrieved from the "
                 "configured providers. Please retry shortly."
             ),
-            "detail": str(exc),
+            "detail": "Configured OpenStreetMap providers are unavailable.",
         },
     )
 
@@ -128,18 +131,19 @@ def create_osm_response_plan(payload: dict[str, Any]):
     """Generate a disaster response plan using OpenStreetMap routing."""
     try:
         return create_osm_plan(payload)
-    except OSMUnavailableError as exc:
-        return _osm_unavailable_response(exc)
+    except OSMUnavailableError:
+        return _osm_unavailable_response()
     except (FileNotFoundError, ValueError, KeyError, TypeError) as exc:
         raise HTTPException(
             status_code=422,
             detail=f"Invalid OSM GIS input payload: {exc}",
         ) from exc
-    except Exception as exc:
+    except Exception:
+        logger.exception("OSM GIS planning failed")
         raise HTTPException(
             status_code=500,
-            detail=f"OSM GIS planning failed: {exc}",
-        ) from exc
+            detail="OSM GIS planning failed.",
+        ) from None
 
 
 SAMPLE_GENERIC_INPUT: dict[str, Any] = {
@@ -196,18 +200,19 @@ def create_generic_disaster_plan(request: GenericDisasterPlanRequest):
         plan = create_osm_plan(request.model_dump())
         plan["input_validation"] = report
         return plan
-    except OSMUnavailableError as exc:
-        return _osm_unavailable_response(exc)
+    except OSMUnavailableError:
+        return _osm_unavailable_response()
     except (FileNotFoundError, ValueError, KeyError, TypeError) as exc:
         raise HTTPException(
             status_code=422,
             detail=f"Invalid disaster planning payload: {exc}",
         ) from exc
-    except Exception as exc:
+    except Exception:
+        logger.exception("Generic GIS planning failed")
         raise HTTPException(
             status_code=500,
-            detail=f"Generic GIS planning failed: {exc}",
-        ) from exc
+            detail="Generic GIS planning failed.",
+        ) from None
 
 
 @router.post("/recalculate")
@@ -242,9 +247,10 @@ def recalculate_gis_plan(request: RecalculateRequest | None = None):
         if req.baseline_plan is not None:
             response["route_changes"] = _compute_route_changes(req.baseline_plan, plan)
         return response
-    except OSMUnavailableError as exc:
-        return _osm_unavailable_response(exc)
+    except OSMUnavailableError:
+        return _osm_unavailable_response()
     except (FileNotFoundError, ValueError, KeyError, TypeError) as exc:
         raise HTTPException(status_code=422, detail=f"Recalculation failed: {exc}") from exc
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Recalculation failed: {exc}") from exc
+    except Exception:
+        logger.exception("GIS plan recalculation failed")
+        raise HTTPException(status_code=500, detail="Recalculation failed.") from None
