@@ -1,0 +1,100 @@
+[
+  {
+    "requirement_id": "REQ_TX_EP_AMB",
+    "zone_id": "ZONE_TX_EPICENTER",
+    "resource_type": "ambulance",
+    "required_quantity": 2,
+    "priority": 5
+  },
+  {
+    "requirement_id": "REQ_TX_EP_RESCUE",
+    "zone_id": "ZONE_TX_EPICENTER",
+    "resource_type": "rescue_team",
+    "required_quantity": 2,
+    "priority": 5
+  },
+  {
+    "requirement_id": "REQ_TX_EP_MED",
+    "zone_id": "ZONE_TX_EPICENTER",
+    "resource_type": "medical_kit",
+    "required_quantity": 18,
+    "priority": 5
+  },
+  {
+    "requirement_id": "REQ_TX_EAST_AMB",
+    "zone_id": "ZONE_TX_EAST_ACCESS",
+    "resource_type": "ambulance",
+    "required_quantity": 1,
+    "priority": 4
+  },
+  {
+    "requirement_id": "REQ_TX_EAST_RESCUE",
+    "zone_id": "ZONE_TX_EAST_ACCESS",
+    "resource_type": "rescue_team",
+    "required_quantity": 1,
+    "priority": 4
+  },
+  {
+    "requirement_id": "REQ_TX_EAST_MED",
+    "zone_id": "ZONE_TX_EAST_ACCESS",
+    "resource_type": "medical_kit",
+    "required_quantity": 10,
+    "priority": 4
+  },
+  {
+    "requirement_id": "REQ_TX_RJ_AMB",
+    "zone_id": "ZONE_TX_RURAL_JCT",
+    "resource_type": "ambulance",
+    "required_quantity": 1,
+    "priority": 4
+  },
+  {
+    "requirement_id": "REQ_TX_RJ_RESCUE",
+    "zone_id": "ZONE_TX_RURAL_JCT",
+    "resource_type": "rescue_team",
+    "required_quantity": 1,
+    "priority": 4
+  },
+  {
+    "requirement_id": "REQ_TX_PEA_AMB",
+    "zone_id": "ZONE_TX_PEA_EAST",
+    "resource_type": "ambulance",
+    "required_quantity": 1,
+    "priority": 3
+  },
+  {
+    "requirement_id": "REQ_TX_PEA_MED",
+    "zone_id": "ZONE_TX_PEA_EAST",
+    "resource_type": "medical_kit",
+    "required_quantity": 12,
+    "priority": 3
+  },
+  {
+    "requirement_id": "REQ_TX_DIL_AMB",
+    "zone_id": "ZONE_TX_DILLEY",
+    "resource_type": "ambulance",
+    "required_quantity": 1,
+    "priority": 2
+  },
+  {
+    "requirement_id": "REQ_TX_DIL_MED",
+    "zone_id": "ZONE_TX_DILLEY",
+    "resource_type": "medical_kit",
+    "required_quantity": 8,
+    "priority": 2
+  },
+  {
+    "requirement_id": "REQ_TX_NORTH_BEDS",
+    "zone_id": "ZONE_TX_NORTH_RURAL",
+    "resource_type": "shelter_bed",
+    "required_quantity": 35,
+    "priority": 3
+  },
+  {
+    "requirement_id": "REQ_TX_SOUTH_BEDS",
+    "zone_id": "ZONE_TX_SOUTH_RURAL",
+    "resource_type": "shelter_bed",
+    "required_quantity": 30,
+    "priority": 3
+  }
+]

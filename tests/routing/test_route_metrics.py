@@ -4,14 +4,6 @@ from gis.integrations.osm_loader import load_osm_road_network
 from gis.routing.astar import astar_route
 
 
-network = load_osm_road_network(
-    13.1007, 77.5963, radius_m=2000
-)
-
-start = "17327420"
-goal = "14335147486"
-
-
 def dijkstra(graph, start, goal):
     distances = {start: 0.0}
     queue = [(0.0, start)]
@@ -38,20 +30,29 @@ def dijkstra(graph, start, goal):
     return float("inf")
 
 
-for metric in ["distance_km", "travel_time_min"]:
-
-    result = astar_route(
-        network, start, goal, metric=metric
+def main():
+    network = load_osm_road_network(
+        13.1007, 77.5963, radius_m=2000
     )
 
-    graph = network.adjacency(metric)
+    start = "17327420"
+    goal = "14335147486"
 
-    optimal_cost = dijkstra(graph, start, goal)
+    for metric in ["distance_km", "travel_time_min"]:
+        result = astar_route(
+            network, start, goal, metric=metric
+        )
 
-    difference = abs(result.total_cost - optimal_cost)
+        graph = network.adjacency(metric)
+        optimal_cost = dijkstra(graph, start, goal)
+        difference = abs(result.total_cost - optimal_cost)
 
-    print(f"\n===== {metric} =====")
-    print("A* cost:", result.total_cost)
-    print("Dijkstra cost:", optimal_cost)
-    print("Difference:", difference)
-    print("Optimality verified:", difference < 1e-9)
+        print(f"\n===== {metric} =====")
+        print("A* cost:", result.total_cost)
+        print("Dijkstra cost:", optimal_cost)
+        print("Difference:", difference)
+        print("Optimality verified:", difference < 1e-9)
+
+
+if __name__ == "__main__":
+    main()

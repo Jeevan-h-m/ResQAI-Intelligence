@@ -48,6 +48,6 @@ def test_osm_mapped_route(source_id, destination_id, mapped_osm_network):
         metric="travel_time_min",
     )
 
-    if result.found:
-        assert len(result.path) >= 2
-        assert result.total_cost >= 0
+    assert result.found is True
+    assert len(result.path) >= 2
+    assert result.total_cost >= 0

@@ -48,23 +48,31 @@ async function initEarthquakesPage() {
 function updateKpiCards() {
   const totalCountEl = document.getElementById('kpi-total-count');
   const maxMagEl = document.getElementById('kpi-max-mag');
+  const maxMagSubEl = document.getElementById('kpi-max-mag-sub');
   const shallowCountEl = document.getElementById('kpi-shallow-count');
   const networkStatusEl = document.getElementById('kpi-network-status');
 
   if (totalCountEl) totalCountEl.textContent = eqAllData.length;
-  
+
   if (maxMagEl) {
-    const max = Math.max(...eqAllData.map(e => parseFloat(e.magnitude) || 0));
-    maxMagEl.textContent = `${max.toFixed(1)} Mw`;
+    if (eqAllData.length === 0) {
+      maxMagEl.textContent = 'Unavailable';
+      if (maxMagSubEl) maxMagSubEl.textContent = 'No events loaded';
+    } else {
+      const peak = eqAllData.reduce((a, b) => ((parseFloat(b.magnitude) || 0) > (parseFloat(a.magnitude) || 0) ? b : a));
+      const maxVal = parseFloat(peak.magnitude);
+      maxMagEl.textContent = Number.isFinite(maxVal) ? `${maxVal.toFixed(1)} Mw` : 'Unavailable';
+      if (maxMagSubEl) maxMagSubEl.textContent = peak.place || peak.data_source || 'Location unavailable';
+    }
   }
 
   if (shallowCountEl) {
-    const shallow = eqAllData.filter(e => (parseFloat(e.depth_km) || 0) <= 30).length;
-    shallowCountEl.textContent = shallow;
+    const shallow = eqAllData.filter(e => e.depth_km !== null && e.depth_km !== undefined && (parseFloat(e.depth_km) || 0) <= 30).length;
+    shallowCountEl.textContent = eqAllData.length > 0 ? shallow : '--';
   }
 
   if (networkStatusEl) {
-    networkStatusEl.textContent = "48/48 Online";
+    networkStatusEl.textContent = eqAllData.length > 0 ? "Backend Connected" : "Unavailable";
   }
 }
 
@@ -359,31 +367,31 @@ function openInspectorDrawer(eventId) {
       </div>
 
       <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:6px; padding:12px;">
-        <span style="font-size:12px; color:var(--text-secondary); text-transform:uppercase; font-weight:600; display:block;">Peak Ground Accel.</span>
+        <span style="font-size:12px; color:var(--text-secondary); text-transform:uppercase; font-weight:600; display:block;">Data Source</span>
         <span style="font-size:18px; font-weight:700; color:var(--text-primary); font-family:var(--font-mono);">
-          ${eq.pga || '0.38g'}
+          ${escapeHTML(eq.data_source || 'Unavailable')}
         </span>
       </div>
 
       <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:6px; padding:12px;">
-        <span style="font-size:12px; color:var(--text-secondary); text-transform:uppercase; font-weight:600; display:block;">Shake Intensity</span>
+        <span style="font-size:12px; color:var(--text-secondary); text-transform:uppercase; font-weight:600; display:block;">Event Status</span>
         <span style="font-size:18px; font-weight:700; color:var(--text-primary); font-family:var(--font-mono);">
-          ${eq.intensity_mmi || 'MMI VIII'}
+          ${escapeHTML(eq.event_status || 'Unavailable')}
         </span>
       </div>
     </div>
 
-    <!-- Geological Rationale Box -->
+    <!-- Event Metadata Box -->
     <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:8px; padding:14px;">
       <h4 style="font-size:13px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
-        <i class="fa-solid fa-volcano" style="color:var(--status-danger);"></i> Tectonic & Fault Mechanism
+        <i class="fa-solid fa-volcano" style="color:var(--status-danger);"></i> Event Telemetry Summary
       </h4>
       <div style="font-size:13px; line-height:1.6; color:var(--text-primary);">
-        Focal mechanism solution: <strong>${eq.mechanism || 'Thrust Faulting along Himalayan Main Boundary Thrust'}</strong>. Hypocenter located in Indian seismic Zone V, exhibiting high strain release along the subducting Indian plate boundary.
+        Source Event ID: <strong>${escapeHTML(eq.source_event_id || 'Unavailable')}</strong>. Focal depth: ${eq.depth_km !== null && eq.depth_km !== undefined ? eq.depth_km + ' km' : 'Unavailable'}.
       </div>
       <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border-subtle); display:flex; justify-content:space-between; font-size:12px; color:var(--text-secondary);">
         <span>Coordinates: <strong>${eq.latitude}°, ${eq.longitude}°</strong></span>
-        <span>Nearest Urban Center: <strong>${eq.nearest_town || 'Uttarkashi'}</strong></span>
+        <span>Location: <strong>${escapeHTML(eq.place || 'Unavailable')}</strong></span>
       </div>
     </div>
 

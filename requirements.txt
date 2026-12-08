@@ -4,3 +4,5 @@ uvicorn
 httpx
 mysql-connector-python
 osmnx>=2.0,<3
+jsonschema
+pytest

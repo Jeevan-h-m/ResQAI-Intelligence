@@ -1,0 +1,45 @@
+{
+  "dataset_label": "simulated_drill_fixture",
+  "disclaimer": "Clearly labelled hypothetical disaster-drill records for offline demonstration and testing. Not live USGS telemetry.",
+  "earthquakes": [
+    {
+      "data_source": "SIMULATED_DRILL",
+      "source_event_id": "DRILL-BLR-2026-M62",
+      "magnitude": 6.2,
+      "place": "Simulated Drill - Central Bengaluru Seismic Exercise",
+      "latitude": 12.978,
+      "longitude": 77.598,
+      "depth_km": 12.0,
+      "event_time": "2026-11-24T06:30:00+00:00",
+      "source_updated_at": "2026-11-24T06:35:00+00:00",
+      "event_status": "simulated_drill",
+      "source_url": null
+    },
+    {
+      "data_source": "SIMULATED_DRILL",
+      "source_event_id": "DRILL-BLR-2026-M53",
+      "magnitude": 5.3,
+      "place": "Simulated Drill - Bengaluru North Aftershock Exercise",
+      "latitude": 12.982,
+      "longitude": 77.599,
+      "depth_km": 18.0,
+      "event_time": "2026-11-24T07:15:00+00:00",
+      "source_updated_at": "2026-11-24T07:20:00+00:00",
+      "event_status": "simulated_drill",
+      "source_url": null
+    },
+    {
+      "data_source": "SIMULATED_DRILL",
+      "source_event_id": "DRILL-BLR-2026-M38",
+      "magnitude": 3.8,
+      "place": "Simulated Drill - Minor Monitoring Exercise",
+      "latitude": 12.9716,
+      "longitude": 77.5946,
+      "depth_km": 24.0,
+      "event_time": "2026-11-24T08:00:00+00:00",
+      "source_updated_at": "2026-11-24T08:02:00+00:00",
+      "event_status": "simulated_drill",
+      "source_url": null
+    }
+  ]
+}

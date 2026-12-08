@@ -383,11 +383,49 @@ function scrollMapIntoViewOnMobile() {
    GIS planning results panel
    ========================================================================== */
 
+function formatTravelCost(cost, unit = 'seconds') {
+  const num = Number(cost);
+  if (!Number.isFinite(num)) return '0.00 min';
+  const minutes = unit === 'minutes' ? num : num / 60;
+  return `${minutes.toFixed(2)} min`;
+}
+
+function clearGISPlanningResults(reasonMessage = 'Run GIS Planning to calculate routes for the selected event.') {
+    if (window.resqaiGISRouteLayer) {
+        window.resqaiGISRouteLayer.remove();
+        window.resqaiGISRouteLayer = null;
+    }
+    window.resqaiRouteLines = {};
+    window.resqaiGISPlan = null;
+
+    const routesCount = document.getElementById("gis-routes-count");
+    const allocationsCount = document.getElementById("gis-allocations-count");
+    const unmetCount = document.getElementById("gis-unmet-count");
+    if (routesCount) routesCount.textContent = "0";
+    if (allocationsCount) allocationsCount.textContent = "0";
+    if (unmetCount) unmetCount.textContent = "0";
+
+    const routesList = document.getElementById("gis-routes-list");
+    const allocationsList = document.getElementById("gis-allocations-list");
+    const unmetList = document.getElementById("gis-unmet-list");
+    const provenanceEl = document.getElementById("gis-provenance-banner");
+
+    if (routesList) routesList.replaceChildren(el('p', '', reasonMessage));
+    if (allocationsList) allocationsList.replaceChildren(el('p', '', reasonMessage));
+    if (unmetList) unmetList.replaceChildren(el('p', '', reasonMessage));
+    if (provenanceEl) {
+        provenanceEl.innerHTML = `<strong>Data Provenance:</strong> <span>${safeText(reasonMessage)}</span>`;
+    }
+    document.querySelector('.gis-card-unmet')?.classList.remove('is-alert');
+    document.querySelector('.gis-card-allocs')?.classList.remove('is-ok');
+}
+
 function renderGISPlanningResults(plan) {
     const routes = plan?.routes_checked || {};
     const allocation = plan?.allocation || {};
     const assignments = allocation.allocations || [];
     const unmetDemands = allocation.unmet_demands || [];
+    const travelCostUnit = plan?.travel_cost_unit || 'seconds';
 
     const routesCount = document.getElementById("gis-routes-count");
     const allocationsCount = document.getElementById("gis-allocations-count");
@@ -403,8 +441,29 @@ function renderGISPlanningResults(plan) {
     }
 
     const routeEntries = Object.entries(routes);
-    const locations = window.resqaiDigitalTwinState?.locations || [];
+    const locations = plan?.mapped_locations || window.resqaiDigitalTwinState?.locations || [];
     const locationName = id => locations.find(l => l.location_id === id)?.name;
+
+    const provenanceEl = document.getElementById('gis-provenance-banner');
+    if (provenanceEl) {
+        const isOsm = (plan?.routing_source || '').toLowerCase().includes('openstreetmap');
+        const blockedCount = (plan?.blocked_osm_segments || []).length;
+        const selectedEv = plan?.selected_event;
+        const evLabel = selectedEv
+            ? `${safeText(selectedEv.data_source || 'USGS')} ${safeText(selectedEv.event_id)} (${safeText(selectedEv.place || '')})`
+            : 'USGS / Drill';
+        const prov = plan?.provenance || {};
+        const geoLabel = prov.facilities_and_zones || prov.facilities || (isOsm ? 'OpenStreetMap roads & facilities' : 'Simulated road network');
+        const resLabel = prov.resource_inventory || 'Assumed / synthetic inventory';
+        const outCount = (plan?.out_of_network_locations || []).length;
+        provenanceEl.innerHTML =
+            `<strong>Data Provenance:</strong> ` +
+            `<span>Earthquake: ${evLabel}</span> · ` +
+            `<span>Geography: ${safeText(geoLabel)}</span> · ` +
+            `<span>Impact: ${safeText(prov.demand_and_priority || prov.demand || 'Rule-based / synthetic estimates')}</span> · ` +
+            `<span>Resources: ${safeText(resLabel)}</span> · ` +
+            `<span>Closures: Simulated (${blockedCount} blocked${outCount > 0 ? `, ${outCount} out-of-network` : ''})</span>`;
+    }
 
     routesCount.textContent = routeEntries.length;
     allocationsCount.textContent = assignments.length;
@@ -454,11 +513,12 @@ function renderGISPlanningResults(plan) {
     } else {
         assignments.forEach(assignment => {
         const item = el('div', 'gis-item is-alloc');
+        const travelTimeLabel = formatTravelCost(assignment.travel_cost, travelCostUnit);
 
         item.setAttribute(
             'aria-label',
             `${assignment.quantity} ${assignment.resource_type} from ${assignment.from_location_id} ` +
-            `to ${assignment.zone_id} (travel time: ${(assignment.travel_cost / 60).toFixed(2)} min)`
+            `to ${assignment.zone_id} (travel time: ${travelTimeLabel})`
         );
 
         const main = el('div', 'gis-item-main');
@@ -466,7 +526,7 @@ function renderGISPlanningResults(plan) {
         main.appendChild(el('div', 'gis-item-sub',
             `${assignment.from_location_id} → ${assignment.zone_id}`));
 
-        item.append(main, el('span', 'chip neutral', `${(assignment.travel_cost / 60).toFixed(2)} min`));
+        item.append(main, el('span', 'chip neutral', travelTimeLabel));
         allocationsList.appendChild(item);
       });
     }
@@ -491,6 +551,9 @@ function renderGISPlanningResults(plan) {
             main.appendChild(el('div', 'gis-item-sub', `${quantity} needed`));
 
             item.append(main, el('span', `chip ${urgent ? 'bad' : 'warn'}`, `Priority ${priority}`));
+            if (demand.reason) {
+                main.appendChild(el('div', 'gis-item-sub', `Reason: ${demand.reason.replace(/_/g, ' ')}`));
+            }
             unmetList.appendChild(item);
         });
     }
@@ -619,6 +682,16 @@ function findEarthquake(eventId) {
 function selectIncident(eventId, { focus = true } = {}) {
   const eq = findEarthquake(eventId);
   if (!eq) return;
+
+  if (
+    window.resqaiGISPlan?.selected_event?.event_id &&
+    String(window.resqaiGISPlan.selected_event.event_id) !== String(eventId)
+  ) {
+    clearGISPlanningResults(
+      `Selected ${eq.place || eventId}. Click "Run GIS planning" to calculate routes for this event.`
+    );
+    setPlanningState('idle', `Selected ${eq.place || eventId}. Ready to run GIS planning.`);
+  }
 
   mapSelectedEventId = String(eventId);
   highlightMarker(eventId);
@@ -1096,18 +1169,73 @@ document.addEventListener('DOMContentLoaded', () => {
   // Do nothing on pages without the GIS planning button.
   if (!planningButton) return;
 
+  let isGisPlanningInFlight = false;
+  let activeGisController = null;
+
   planningButton.addEventListener('click', async () => {
+    if (isGisPlanningInFlight) {
+      notify('GIS planning is already running. Please wait for it to finish.', 'info');
+      return;
+    }
+
+    const selectedEvent = mapSelectedEventId ? findEarthquake(mapSelectedEventId) : null;
+    if (!selectedEvent) {
+      const msg = 'Select an earthquake on the map or seismic feed before running GIS planning.';
+      setPlanningState('error', msg);
+      notify(msg, 'info');
+      return;
+    }
+
+    const selectedEventContext = {
+      event_id: selectedEvent.source_event_id,
+      source_event_id: selectedEvent.source_event_id,
+      latitude: Number(selectedEvent.latitude),
+      longitude: Number(selectedEvent.longitude),
+      magnitude: selectedEvent.magnitude !== null && selectedEvent.magnitude !== undefined
+        ? Number(selectedEvent.magnitude)
+        : null,
+      place: selectedEvent.place || null,
+      event_time: selectedEvent.event_time || null,
+      data_source: selectedEvent.data_source || 'USGS',
+    };
+
+    isGisPlanningInFlight = true;
+    activeGisController = new AbortController();
     planningButton.disabled = true;
-    setPlanningState('loading', 'Fetching Digital Twin state...');
+    setPlanningState('loading', `Preparing GIS plan for ${selectedEventContext.place || selectedEventContext.event_id}...`);
 
     try {
       // Step 1: Fetch the unified Digital Twin state.
-      const twinState = await ResQAPI.getDigitalTwinState();
+      const twinState = await ResQAPI.getDigitalTwinState({
+        signal: activeGisController.signal,
+      });
 
-      setPlanningState('loading', 'Calculating routes and allocations...');
+      setPlanningState('loading', 'Loading OSM road network and calculating routes...');
 
-      // Step 2: Submit the state to the GIS planner.
-      const plan = await ResQAPI.getOSMGISPlan(twinState);
+      // Step 2: Submit the selected event context to the OSM GIS planner.
+      // Only include Digital Twin drill locations for local drill events; real/arbitrary events
+      // resolve their own geographic context dynamically on the backend.
+      const isDrillEvent = ['DRILL', 'SIMULATED_DRILL'].includes(
+        String(selectedEventContext.data_source || '').toUpperCase()
+      );
+      const osmPlanPayload = isDrillEvent
+        ? {
+            ...twinState,
+            locations: Array.isArray(twinState?.locations) ? twinState.locations : [],
+            resources: Array.isArray(twinState?.resources) ? twinState.resources : [],
+            resource_requirements: Array.isArray(twinState?.resource_requirements)
+              ? twinState.resource_requirements
+              : [],
+            selected_event: selectedEventContext,
+          }
+        : {
+            selected_event: selectedEventContext,
+          };
+
+      const plan = await ResQAPI.getOSMGISPlan(
+        osmPlanPayload,
+        { signal: activeGisController.signal }
+      );
 
       // Step 3: Display a readable summary.
       const routes = plan.routes_checked || {};
@@ -1140,9 +1268,20 @@ document.addEventListener('DOMContentLoaded', () => {
       notify(summary, unmetDemand.length > 0 ? 'info' : 'success');
     } catch (error) {
       console.error('GIS planning failed:', error);
-      setPlanningState('error', `GIS planning failed: ${error.message}`);
-      notify(`GIS planning failed: ${error.message}`, 'error');
+      let userMessage;
+      if (error?.code === 'TIMEOUT' || error?.name === 'TimeoutError') {
+        userMessage = `GIS planning timed out: ${error.message}`;
+      } else if (error?.code === 'CANCELLED' || error?.name === 'AbortError') {
+        userMessage = 'GIS planning request was cancelled.';
+      } else {
+        userMessage = `GIS planning failed: ${error.message}`;
+      }
+      clearGISPlanningResults(userMessage);
+      setPlanningState('error', userMessage);
+      notify(userMessage, 'error');
     } finally {
+      isGisPlanningInFlight = false;
+      activeGisController = null;
       planningButton.disabled = false;
     }
   });
@@ -1162,4 +1301,117 @@ document.addEventListener("DOMContentLoaded", () => {
         toggle.setAttribute("aria-expanded", String(!expanded));
         toggle.textContent = expanded ? "Show" : "Hide";
     });
+});
+
+/* ==========================================================================
+   Road Closure Controls, Dynamic Recalculation & Agentic Panel
+   ========================================================================== */
+
+document.addEventListener('DOMContentLoaded', () => {
+  const blockBtn = document.getElementById('btn-block-road');
+  const unblockBtn = document.getElementById('btn-unblock-road');
+  const recalcBtn = document.getElementById('btn-recalc-routes');
+  const agentBtn = document.getElementById('btn-map-run-agent');
+  const inputEl = document.getElementById('closure-segment-input');
+  const listEl = document.getElementById('gis-closures-list');
+
+  async function refreshClosuresList() {
+    if (!listEl) return;
+    try {
+      const data = await ResQAPI.getRoadClosures();
+      const osmIds = data.osm_road_closures?.blocked_segment_ids || [];
+      const simBlocked = (data.simulated_roads || []).filter(r => r.status !== 'open');
+      if (osmIds.length === 0 && simBlocked.length === 0) {
+        listEl.innerHTML = '<p>No active road closures.</p>';
+        return;
+      }
+      listEl.innerHTML = [
+        ...osmIds.map(id => `<div class="gis-result-item"><strong>OSM Blocked:</strong> <span class="mono">${safeText(id)}</span></div>`),
+        ...simBlocked.map(r => `<div class="gis-result-item"><strong>Simulated Blocked:</strong> <span class="mono">${safeText(r.road_id)}</span> (${safeText(r.from_node)} → ${safeText(r.to_node)})</div>`),
+      ].join('');
+    } catch (err) {
+      listEl.innerHTML = `<p>Unable to load closures: ${safeText(err.message)}</p>`;
+    }
+  }
+
+  if (listEl) refreshClosuresList();
+
+  async function toggleClosure(block) {
+    const id = inputEl?.value.trim();
+    if (!id) {
+      notify('Enter an OSM segment ID (osm:...) or simulated road ID (e.g. ROAD001).', 'info');
+      return;
+    }
+    try {
+      if (id.startsWith('osm:')) {
+        if (block) await ResQAPI.blockOSMRoad(id);
+        else await ResQAPI.unblockOSMRoad(id);
+      } else {
+        if (block) await ResQAPI.blockSimulatedRoad(id);
+        else await ResQAPI.unblockSimulatedRoad(id);
+      }
+      notify(`Road ${id} ${block ? 'blocked' : 'reopened'} in Digital Twin.`, 'success');
+      await refreshClosuresList();
+    } catch (err) {
+      notify(`Closure update failed: ${err.message}`, 'error');
+    }
+  }
+
+  if (blockBtn) blockBtn.addEventListener('click', () => toggleClosure(true));
+  if (unblockBtn) unblockBtn.addEventListener('click', () => toggleClosure(false));
+
+  function renderRouteChanges(changes) {
+    const changesEl = document.getElementById('gis-route-changes');
+    if (!changesEl) return;
+    if (!Array.isArray(changes) || changes.length === 0) {
+      changesEl.innerHTML = '<p>No baseline comparison available.</p>';
+      return;
+    }
+    changesEl.innerHTML = changes.map(c => {
+      const prev = c.previous_seconds != null ? `${Math.round(c.previous_seconds)}s` : 'N/A';
+      const next = c.new_seconds != null ? `${Math.round(c.new_seconds)}s` : 'unreachable';
+      const delta = c.delta_seconds != null
+        ? `${c.delta_seconds >= 0 ? '+' : ''}${Math.round(c.delta_seconds)}s, `
+        : '';
+      return `<div class="gis-result-item"><span class="mono">${safeText(c.route)}</span>: ${prev} → ${next} (${delta}${safeText(c.status)})</div>`;
+    }).join('');
+  }
+
+  if (recalcBtn) {
+    recalcBtn.addEventListener('click', async () => {
+      try {
+        const baselinePlan = window.resqaiGISPlan || null;
+        const res = await ResQAPI.recalculateGISPlan('simulated', null, baselinePlan);
+        const plan = res.plan || {};
+        window.resqaiGISPlan = plan;
+        const twinState = await ResQAPI.getDigitalTwinState();
+        drawGISRoutes(plan, twinState);
+        renderGISPlanningResults(plan);
+        renderRouteChanges(res.route_changes);
+        notify(`Recalculated routes. Unreachable: ${(res.unreachable_routes || []).length}`, 'info');
+      } catch (err) {
+        notify(`Recalculation failed: ${err.message}`, 'error');
+      }
+    });
+  }
+
+  if (agentBtn) {
+    agentBtn.addEventListener('click', async () => {
+      const statusEl = document.getElementById('map-agent-status');
+      agentBtn.disabled = true;
+      if (statusEl) statusEl.textContent = 'Running agent tools...';
+      try {
+        const run = await ResQAPI.runAgentWorkflow({});
+        if (statusEl) {
+          statusEl.innerHTML = `<strong>${safeText(run.status)}</strong>: ${safeText(run.recommendation?.summary || '')} (Approval: ${safeText(run.approval?.status || 'proposed')})`;
+        }
+        notify('Agentic recommendation created (awaiting human approval).', 'success');
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Failed: ${err.message}`;
+        notify(`Agent run failed: ${err.message}`, 'error');
+      } finally {
+        agentBtn.disabled = false;
+      }
+    });
+  }
 });

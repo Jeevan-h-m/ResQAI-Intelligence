@@ -31,6 +31,7 @@ def map_locations_to_osm_nodes(
     locations: list[dict[str, Any]],
     network: RoadNetwork,
     max_snap_distance_m: float | None = None,
+    mark_out_of_range: bool = False,
 ) -> list[dict[str, Any]]:
 
     if not network.nodes:
@@ -88,10 +89,11 @@ def map_locations_to_osm_nodes(
         if nearest_node is None:
             raise ValueError(f"No OSM node found for {location_id}")
 
-        if (
+        out_of_range = (
             max_snap_distance_m is not None
             and nearest_distance > max_snap_distance_m
-        ):
+        )
+        if out_of_range and not mark_out_of_range:
             raise ValueError(
                 f"{location_id} is {nearest_distance:.2f} m "
                 f"from the nearest OSM node"
@@ -99,8 +101,17 @@ def map_locations_to_osm_nodes(
 
         mapped = dict(location)
         mapped["simulated_node_id"] = location.get("node_id")
-        mapped["node_id"] = str(nearest_node.node_id)
         mapped["osm_snap_distance_m"] = round(nearest_distance, 2)
+        if out_of_range:
+            mapped["node_id"] = None
+            mapped["osm_reachable"] = False
+            mapped["reachability_reason"] = (
+                f"{location_id} is {nearest_distance:.2f} m from nearest OSM node "
+                f"(exceeds max_snap_distance_m={max_snap_distance_m:.2f} m)"
+            )
+        else:
+            mapped["node_id"] = str(nearest_node.node_id)
+            mapped["osm_reachable"] = True
 
         mapped_locations.append(mapped)
 

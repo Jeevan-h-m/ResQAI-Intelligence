@@ -5,6 +5,50 @@ from gis.optimization.allocator import allocate_resources
 
 class AllocatorTests(unittest.TestCase):
 
+    def test_empty_resource_inventory_is_not_reported_as_deployment_success(self):
+        demands = [
+            {
+                "demand_id": "REQ001",
+                "zone_id": "ZONE001",
+                "resource_type": "ambulance",
+                "required_quantity": 2,
+                "priority": 5,
+            }
+        ]
+
+        result = allocate_resources([], demands, {})
+
+        self.assertEqual(result["status"], "not_run")
+        self.assertEqual(result["allocation_outcome"], "no_resources_available")
+        self.assertEqual(result["allocations"], [])
+        self.assertEqual(result["unmet_demands"][0]["unmet_quantity"], 2)
+
+    def test_resources_without_compatible_route_are_reported(self):
+        resources = [
+            {
+                "resource_id": "AMB001",
+                "resource_type": "ambulance",
+                "location_id": "LOC001",
+                "available_quantity": 1,
+            }
+        ]
+        demands = [
+            {
+                "demand_id": "REQ001",
+                "zone_id": "ZONE001",
+                "resource_type": "ambulance",
+                "required_quantity": 1,
+                "priority": 5,
+            }
+        ]
+
+        result = allocate_resources(resources, demands, {})
+
+        self.assertEqual(result["status"], "not_run")
+        self.assertEqual(result["allocation_outcome"], "no_eligible_routes")
+        self.assertEqual(result["allocations"], [])
+        self.assertEqual(result["unmet_demands"][0]["unmet_quantity"], 1)
+
     def test_resource_quantity_limit_is_respected(self):
         resources = [
             {
