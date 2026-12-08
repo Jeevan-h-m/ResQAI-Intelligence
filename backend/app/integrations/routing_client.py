@@ -571,8 +571,8 @@ def create_osm_plan(
     elif routing_mode == "auto":
         try:
             plan = build_osm_response_plan(**planner_kwargs)
-        except RuntimeError as exc:  # OSM download failed (offline, Overpass down, no roads)
-            fallback_reason = str(exc)
+        except RuntimeError:  # OSM download failed (offline, Overpass down, no roads)
+            fallback_reason = "OpenStreetMap routing is unavailable."
             plan = _estimated_plan()
     else:
         plan = build_osm_response_plan(**planner_kwargs)
