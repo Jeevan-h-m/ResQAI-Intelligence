@@ -15,6 +15,7 @@ def test_health_endpoint():
         "status": "healthy",
         "project": "ResQAI",
         "module": "earthquake",
+        "modules": ["earthquake", "landslide"],
     }
 
 

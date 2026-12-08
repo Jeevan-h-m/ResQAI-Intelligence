@@ -24,7 +24,7 @@ def main():
     print("\nSample nodes:")
 
     for node_id, node in list(network.nodes.items())[:5]:
-        print(node_id, node.latitude, node.longitude)
+        print(node_id)
 
     print("\nSample edges:")
 

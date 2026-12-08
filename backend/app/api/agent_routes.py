@@ -39,7 +39,13 @@ def execute_agent_run(request: AgentRunRequest | None = None):
         scenario_payload=req.scenario_payload,
     )
     if result["status"] == "failed":
-        raise HTTPException(status_code=500, detail=result)
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "run_id": result["run_id"],
+                "message": "Agent workflow failed. Review server logs for details.",
+            },
+        )
     return result
 
 

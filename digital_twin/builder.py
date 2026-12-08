@@ -10,6 +10,8 @@ import mysql.connector
 from backend.app.config import get_settings
 from backend.app.services.runtime_store import load_twin_overrides
 from database.earthquake_repository import get_earthquakes
+from database.landslide.landslide_repository import get_landslides
+from digital_twin.osm_closures import load_osm_closures
 from digital_twin.osm_closures import load_osm_closures
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -81,6 +83,34 @@ def load_earthquake_events(limit=500):
     return events
 
 
+def load_landslide_events(limit=2000):
+    """Retrieve landslide records and normalize them for Digital Twin state."""
+    records = get_landslides(limit=limit)
+    events = []
+
+    for record in records:
+        events.append({
+            "event_id": str(record["id"]),
+            "source_record_id": record["source_record_id"],
+            "event_type": "landslide",
+            "latitude": float(record["latitude"]),
+            "longitude": float(record["longitude"]),
+            "district": record.get("district"),
+            "location_name": record.get("location_name"),
+            "volume_cum": (
+                float(record["volume_cum"])
+                if record["volume_cum"] is not None
+                else None
+            ),
+            "activity": record.get("activity"),
+            "slide_type": record.get("slide_type"),
+            "material_type": record.get("material_type"),
+            "source": "GSI_Bharatlas",
+        })
+
+    return events
+
+
 def build_twin_state():
     """Build the Digital Twin state from simulated datasets, MySQL, and persisted overrides."""
     settings = get_settings()
@@ -107,6 +137,14 @@ def build_twin_state():
                 "Earthquake events are temporarily unavailable because the MySQL database could not be reached."
             )
             print(f"Digital Twin database warning: {exc}")
+        else:
+            try:
+                disaster_events.extend(load_landslide_events())
+            except mysql.connector.Error as exc:
+                warnings.append(
+                    "Landslide events are temporarily unavailable because the MySQL database could not be reached."
+                )
+                print(f"Digital Twin landslide warning: {exc}")
 
     osm_closures = load_osm_closures()
     current_time = datetime.now(timezone.utc).isoformat()

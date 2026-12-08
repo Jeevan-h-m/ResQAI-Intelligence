@@ -15,8 +15,11 @@ from backend.app.services.runtime_store import (
     list_sync_history_local,
     save_sync_status_local,
 )
-from database.earthquake_repository import get_earthquakes as get_stored_earthquakes
-from database.earthquake_repository import upsert_earthquakes
+from database.earthquake_repository import (
+    delete_old_earthquakes,
+    get_earthquakes as get_stored_earthquakes,
+    upsert_earthquakes,
+)
 from database.repositories import save_sync_status_db
 
 DEMO_EARTHQUAKES_PATH = PROJECT_ROOT / "data" / "simulated" / "demo_earthquakes.json"
@@ -196,6 +199,7 @@ def sync_earthquakes_to_database() -> dict:
 
     try:
         affected_rows = save_earthquakes_to_database(earthquakes)
+        deleted_rows = delete_old_earthquakes()
     except mysql.connector.Error as exc:
         msg = f"MySQL unavailable during earthquake sync ({exc}). {mysql_setup_instructions()}"
         _record_sync_attempt("failed", records_processed=len(earthquakes), error_message=msg)
@@ -209,6 +213,7 @@ def sync_earthquakes_to_database() -> dict:
     return {
         "fetched_count": len(earthquakes),
         "database_affected_rows": affected_rows,
+        "deleted_old_records": deleted_rows,
         "sync_id": sync_record["sync_id"],
         "synced_at": sync_record["synced_at"],
     }

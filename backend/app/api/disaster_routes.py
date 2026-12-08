@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, HTTPException, Query
 
 from backend.app.agents.disaster_agent import (
@@ -17,6 +19,8 @@ router = APIRouter(
     prefix="/api/v1/disaster",
     tags=["Disaster Agent"],
 )
+
+logger = logging.getLogger(__name__)
 
 
 @router.get("/assessments")
@@ -81,8 +85,9 @@ def get_disaster_scenario(
         return build_latest_disaster_scenario(**arguments)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Scenario generation failed: {exc}") from exc
+    except Exception:
+        logger.exception("Scenario generation failed")
+        raise HTTPException(status_code=502, detail="Scenario generation failed.") from None
 
 
 @router.post("/scenario/osm-plan")
@@ -117,8 +122,9 @@ def create_disaster_scenario_osm_plan(
         }
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Scenario routing failed: {exc}") from exc
+    except Exception:
+        logger.exception("Scenario routing failed")
+        raise HTTPException(status_code=502, detail="Scenario routing failed.") from None
 
 
 @router.get("/assessments/integrated")
@@ -138,5 +144,6 @@ def get_integrated_disaster_assessment(
         return build_integrated_assessment(event_id=event_id, drill=drill).model_dump()
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Integrated assessment failed: {exc}") from exc
+    except Exception:
+        logger.exception("Integrated assessment failed")
+        raise HTTPException(status_code=502, detail="Integrated assessment failed.") from None

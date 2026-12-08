@@ -384,14 +384,14 @@ def build_latest_disaster_scenario(
             longitude,
             radius_m=facility_search_radius_m,
         )
-    except Exception as exc:
+    except Exception:
         # Overpass is a public third-party service and may return 429/502/503
         # during peak load. Preserve the event scenario and demand estimates,
         # but explicitly mark facility data unavailable rather than pretending
         # that an empty result means no facilities exist.
         facilities = []
         facility_lookup_status = "unavailable"
-        facility_lookup_error = f"{type(exc).__name__}: {exc}"
+        facility_lookup_error = "OpenStreetMap facility lookup failed."
 
     # Named OSM places are only needed when no known sample zone is in range.
     radius_km = impact_radius_km(float(magnitude))
@@ -412,9 +412,9 @@ def build_latest_disaster_scenario(
                 radius_m=min(int(radius_km * 1000), MAX_ZONE_SEARCH_RADIUS_M, facility_search_radius_m),
             )
             zone_lookup_status = "success"
-        except Exception as exc:
+        except Exception:
             zone_lookup_status = "unavailable"
-            zone_lookup_error = f"{type(exc).__name__}: {exc}"
+            zone_lookup_error = "OpenStreetMap place lookup failed."
 
     return build_disaster_scenario(
         selected,

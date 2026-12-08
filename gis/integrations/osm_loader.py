@@ -125,9 +125,8 @@ def run_overpass_with_resilience(
                     result = query_fn()
                     elapsed_ms = (time.perf_counter() - started) * 1000.0
                     logger.info(
-                        "OSM cache hit operation=%s location=%s provider=%s duration_ms=%.1f",
+                        "OSM cache hit operation=%s provider=%s duration_ms=%.1f",
                         operation_name,
-                        location_label,
                         endpoint,
                         elapsed_ms,
                     )
@@ -135,9 +134,8 @@ def run_overpass_with_resilience(
                 except Exception:
                     continue
             logger.info(
-                "OSM cache miss operation=%s location=%s; querying live Overpass providers",
+                "OSM cache miss operation=%s; querying live Overpass providers",
                 operation_name,
-                location_label,
             )
 
         # 2. Live Overpass requests: failover across endpoints, then bounded exponential backoff + jitter.
@@ -163,9 +161,8 @@ def run_overpass_with_resilience(
                     result = query_fn()
                     elapsed_ms = (time.perf_counter() - started) * 1000.0
                     logger.info(
-                        "OSM live success operation=%s location=%s provider=%s round=%d duration_ms=%.1f",
+                        "OSM live success operation=%s provider=%s round=%d duration_ms=%.1f",
                         operation_name,
-                        location_label,
                         endpoint,
                         retry_round,
                         elapsed_ms,
@@ -175,14 +172,12 @@ def run_overpass_with_resilience(
                     elapsed_ms = (time.perf_counter() - started) * 1000.0
                     last_exc = exc
                     logger.warning(
-                        "OSM provider failed operation=%s location=%s provider=%s round=%d duration_ms=%.1f error=%s: %s",
+                        "OSM provider failed operation=%s provider=%s round=%d duration_ms=%.1f error_type=%s",
                         operation_name,
-                        location_label,
                         endpoint,
                         retry_round,
                         elapsed_ms,
                         type(exc).__name__,
-                        exc,
                     )
 
         raise OSMUnavailableError(
@@ -337,4 +332,3 @@ def load_osm_road_network(
         )
 
     return road_network
-

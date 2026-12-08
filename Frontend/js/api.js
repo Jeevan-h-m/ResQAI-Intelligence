@@ -77,6 +77,14 @@ const ResQAPI = {
     return data;
   },
 
+  async getEarthquakeAssessments() {
+    const data = await this.request('/disaster/assessments/earthquakes');
+    if (!Array.isArray(data.assessments)) {
+      throw new Error('Invalid earthquake assessments API response: assessments array missing');
+    }
+    return data;
+  },
+
   async getIntegratedAssessment(params = {}) {
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) {

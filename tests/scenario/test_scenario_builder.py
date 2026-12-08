@@ -114,7 +114,7 @@ def test_latest_scenario_survives_overpass_failure(monkeypatch, tmp_path):
     assert scenario["event"]["event_id"] == "us-test-overpass"
     assert scenario["facility_lookup"]["status"] == "unavailable"
     assert scenario["facility_lookup"]["facilities_found"] == 0
-    assert "502 Bad Gateway" in scenario["facility_lookup"]["error"]
+    assert scenario["facility_lookup"]["error"] == "OpenStreetMap facility lookup failed."
     assert scenario["resources"] == []
     assert scenario["resource_requirements"]
     assert scenario["warnings"]

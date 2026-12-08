@@ -6,6 +6,7 @@
 
 let mapInstance = null;
 let mapMarkerDict = {};
+let earthquakeLayer = null;
 
 /* ---------- Shared state ---------- */
 const DEFAULT_MAP_VIEW = { center: [20.5937, 78.9629], zoom: 5 };
@@ -196,6 +197,8 @@ function initMapComponent(containerId, earthquakes = []) {
     attributionControl: false
   }).setView([centerLat, centerLng], zoom);
 
+  window.permanentMap = mapInstance;
+
   // OpenStreetMap standard tiles (free). Attribution is shown, as the OSM licence requires.
   satelliteEnabled = false;
   baseLayer = makeStreetLayer().addTo(mapInstance);
@@ -204,6 +207,9 @@ function initMapComponent(containerId, earthquakes = []) {
 
   // Zoom control inside map bottom-left
   L.control.zoom({ position: 'bottomleft' }).addTo(mapInstance);
+
+  earthquakeLayer = L.layerGroup().addTo(mapInstance);
+  window.earthquakeLayer = earthquakeLayer;
 
   renderEarthquakeSymbolMarkers(earthquakes);
 
@@ -729,7 +735,7 @@ function renderEarthquakeSymbolMarkers(earthquakes) {
       eventId: id,
       keyboard: true,
       title: `Magnitude ${mag.toFixed(1)} - ${eq.place ?? ''}`
-    }).addTo(mapInstance);
+    }).addTo(earthquakeLayer);
 
     marker.bindPopup(buildEarthquakePopupHtml(eq), {
       closeButton: false,
@@ -982,10 +988,10 @@ function applyMagnitudeFilter() {
         const magnitude = Number(earthquake.magnitude) || 0;
         const shouldShow = magnitude >= minimumMagnitude;
 
-        if (shouldShow && !mapInstance.hasLayer(item.marker)) {
-          item.marker.addTo(mapInstance);
-        } else if (!shouldShow && mapInstance.hasLayer(item.marker)) {
-          mapInstance.removeLayer(item.marker);
+        if (shouldShow && !earthquakeLayer.hasLayer(item.marker)) {
+          earthquakeLayer.addLayer(item.marker);
+        } else if (!shouldShow && earthquakeLayer.hasLayer(item.marker)) {
+          earthquakeLayer.removeLayer(item.marker);
         }
       }
     });

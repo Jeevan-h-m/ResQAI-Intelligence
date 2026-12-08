@@ -10,6 +10,7 @@ and OR-Tools allocator; the agent never invents routes or quantities.
 from __future__ import annotations
 
 import json
+import logging
 import uuid
 from datetime import datetime, timezone
 from typing import Any
@@ -31,6 +32,8 @@ from database.repositories import save_agent_run_db
 from digital_twin.builder import build_twin_state
 from digital_twin.osm_closures import load_osm_closures, set_osm_segment_blocked
 from digital_twin.updater import ensure_state_initialized, update_road_status
+
+logger = logging.getLogger(__name__)
 
 
 def _persist_run(run_record: dict[str, Any]) -> None:
@@ -124,8 +127,8 @@ def _generate_llm_summary(summary_context: dict[str, Any]) -> tuple[str | None, 
             data = resp.json()
             text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
             return text, None
-    except Exception as exc:
-        return None, f"LLM provider fallback to deterministic explanation: {exc}"
+    except Exception:
+        return None, "LLM provider unavailable; used deterministic explanation."
 
     return None, None
 
@@ -306,7 +309,12 @@ def run_agent_workflow(
         return {**run_record, "approval": approval}
 
     except Exception as exc:
-        errors.append(str(exc))
+        logger.error(
+            "Agent workflow failed run_id=%s error_type=%s",
+            run_id,
+            type(exc).__name__,
+        )
+        errors.append("An internal error occurred while running the agent workflow.")
         failed_record = {
             "run_id": run_id,
             "event_id": event_id or "UNKNOWN",

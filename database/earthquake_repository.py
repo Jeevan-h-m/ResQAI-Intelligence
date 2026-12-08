@@ -87,6 +87,30 @@ def upsert_earthquakes(records):
         connection.close()
 
 
+def delete_old_earthquakes():
+    """Delete earthquake records older than seven days."""
+    connection = get_connection()
+    cursor = None
+
+    try:
+        cursor = connection.cursor()
+        cursor.execute(
+            """
+            DELETE FROM earthquakes
+            WHERE event_time < UTC_TIMESTAMP() - INTERVAL 7 DAY
+            """
+        )
+        connection.commit()
+        return cursor.rowcount
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        if cursor is not None:
+            cursor.close()
+        connection.close()
+
+
 def get_earthquakes(limit=100):
     """
     Retrieve the latest earthquake records,

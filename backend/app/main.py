@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 import mysql.connector
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,16 +10,38 @@ from backend.app.api.digital_twin_routes import router as digital_twin_router
 from backend.app.api.disaster_routes import router as disaster_router
 from backend.app.api.earthquake_routes import router as earthquake_router
 from backend.app.api.gis_routes import router as gis_router
+from backend.app.api.hospital.hospital_routes import router as hospital_router
+from backend.app.api.hospital.osm_routes import router as osm_hospital_router
+from backend.app.api.landslide.disaster_assessment_routes import (
+    router as landslide_assessment_router,
+)
+from backend.app.api.landslide.landslide_routes import router as landslide_router
+from backend.app.rag.landslide.api.rag_routes import router as rag_router
 from backend.app.config import get_settings
-from backend.app.services.earthquake_service import mysql_setup_instructions
+from backend.app.services.earthquake_scheduler import (
+    start_earthquake_scheduler,
+    stop_earthquake_scheduler,
+)
+from backend.app.services.earthquake_service import (
+    mysql_setup_instructions,
+)
 from database.connection import get_connection
 
 settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    start_earthquake_scheduler()
+    yield
+    stop_earthquake_scheduler()
+
 
 app = FastAPI(
     title="ResQAI Backend",
     description="Earthquake Disaster Response and Resource Intelligence",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 # Allow configured local frontend development servers to call the API.
@@ -35,6 +59,11 @@ app.include_router(gis_router)
 app.include_router(digital_twin_router)
 app.include_router(agent_router)
 app.include_router(approval_router)
+app.include_router(landslide_router)
+app.include_router(landslide_assessment_router)
+app.include_router(rag_router)
+app.include_router(osm_hospital_router)
+app.include_router(hospital_router)
 
 
 @app.get("/api/v1/health")
@@ -43,6 +72,7 @@ def health_check():
         "status": "healthy",
         "project": "ResQAI",
         "module": "earthquake",
+        "modules": ["earthquake", "landslide"],
     }
 
 
@@ -58,8 +88,8 @@ def system_status():
         try:
             conn = get_connection()
             mysql_connected = bool(conn and conn.is_connected())
-        except mysql.connector.Error as exc:
-            mysql_error = str(exc)
+        except mysql.connector.Error:
+            mysql_error = "Database connection failed."
         finally:
             if conn is not None:
                 conn.close()
