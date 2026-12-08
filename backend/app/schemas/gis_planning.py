@@ -1,7 +1,7 @@
 """Canonical input-driven GIS disaster planning schemas."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -126,3 +126,8 @@ class GenericDisasterPlanRequest(BaseModel):
     radius_m: int | None = Field(default=None, ge=100, le=50_000)
     max_snap_distance_m: float | None = Field(default=None, gt=0.0)
     use_osm_facility_discovery: bool = False
+    # auto: try OpenStreetMap, fall back to an estimated straight-line network if OSM is unreachable.
+    # osm: OpenStreetMap only (fail if unavailable).  estimated: never contact OSM.
+    routing_mode: Literal["auto", "osm", "estimated"] = "auto"
+    estimated_speed_kmh: float = Field(default=30.0, gt=0.0, le=200.0)
+    estimated_detour_factor: float = Field(default=1.35, ge=1.0, le=5.0)

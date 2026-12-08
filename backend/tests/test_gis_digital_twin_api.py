@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
@@ -510,6 +511,7 @@ const {{ API_CONFIG, ResQAPI }} = require({json.dumps(str(api_js))});
     assert result.returncode == 0, f"Node test failed:\n{result.stderr}\n{result.stdout}"
 
 
+@pytest.mark.network
 def test_osm_plan_selected_pearsall_end_to_end_cached():
     payload = {
         "locations": [],
@@ -750,3 +752,248 @@ def test_osm_plan_rejects_malformed_location_entries():
     )
     assert resp.status_code == 422
     assert "latitude and longitude" in resp.json()["detail"]
+
+
+def test_osm_loader_falls_back_across_overpass_mirrors(monkeypatch):
+    import networkx as nx
+    import osmnx as ox
+    from gis.integrations.osm_loader import OVERPASS_ENDPOINTS, load_osm_road_network
+
+    g = nx.MultiDiGraph()
+    g.add_node(1, y=-21.1752, x=-67.2144)
+    g.add_node(2, y=-21.1760, x=-67.2150)
+    g.add_edge(1, 2, key=0, length=100.0, travel_time=10.0, osmid=123)
+
+    tried = []
+
+    def fake_graph_from_point(*args, **kwargs):
+        tried.append(ox.settings.overpass_url)
+        if len(tried) == 1:
+            raise TimeoutError("overpass-api.de timed out")
+        return g
+
+    monkeypatch.setattr(ox, "graph_from_point", fake_graph_from_point)
+    monkeypatch.setattr(ox, "add_edge_speeds", lambda graph, **kwargs: graph)
+    monkeypatch.setattr(ox, "add_edge_travel_times", lambda graph: graph)
+
+    net = load_osm_road_network(latitude=-21.1752, longitude=-67.2144, radius_m=5000, cache_dir=None)
+    assert len(tried) == 2
+    assert tried[0] == OVERPASS_ENDPOINTS[0]
+    assert tried[1] == OVERPASS_ENDPOINTS[1]
+    assert len(net.nodes) == 2
+
+
+def test_osm_plan_returns_503_when_all_overpass_mirrors_unavailable(monkeypatch):
+    import osmnx as ox
+
+    def always_timeout(*args, **kwargs):
+        raise TimeoutError("Connection to overpass-api.de timed out")
+
+    monkeypatch.setattr(ox, "graph_from_point", always_timeout)
+
+    resp = client.post("/api/v1/gis/osm-plan", json=REALISTIC_OSM_PAYLOAD)
+    assert resp.status_code == 503
+    assert "Overpass endpoints" in resp.json()["detail"]
+
+
+
+def test_osm_loader_successful_download_uses_env_config_and_timeouts(monkeypatch):
+    import networkx as nx
+    import osmnx as ox
+    from gis.integrations.osm_loader import load_osm_road_network
+
+    monkeypatch.setenv("RESQAI_OVERPASS_URL", "https://custom-overpass.example/api")
+    monkeypatch.setenv("RESQAI_OVERPASS_FALLBACK_URLS", "https://fallback-overpass.example/api")
+    monkeypatch.setenv("RESQAI_OVERPASS_CONNECT_TIMEOUT", "3.5")
+    monkeypatch.setenv("RESQAI_OVERPASS_READ_TIMEOUT", "12.0")
+    monkeypatch.setenv("RESQAI_OVERPASS_MAX_RETRIES", "1")
+
+    g = nx.MultiDiGraph()
+    g.add_node(1, y=21.9272, x=99.1332)
+    g.add_node(2, y=21.9340, x=99.1510)
+    g.add_edge(1, 2, key=0, length=250.0, travel_time=20.0, osmid=777)
+
+    observed = {}
+
+    def fake_graph_from_point(*args, **kwargs):
+        observed["url"] = ox.settings.overpass_url
+        observed["timeout"] = ox.settings.requests_timeout
+        observed["overpass_settings"] = ox.settings.overpass_settings
+        return g
+
+    monkeypatch.setattr(ox, "graph_from_point", fake_graph_from_point)
+    monkeypatch.setattr(ox, "add_edge_speeds", lambda graph, **kwargs: graph)
+    monkeypatch.setattr(ox, "add_edge_travel_times", lambda graph: graph)
+
+    net = load_osm_road_network(latitude=21.9272, longitude=99.1332, radius_m=3500, cache_dir=None)
+    assert observed["url"] == "https://custom-overpass.example/api"
+    assert observed["timeout"] == (3.5, 12.0)
+    assert "[timeout:12]" in observed["overpass_settings"]
+    assert len(net.nodes) == 2
+    assert len(net.edges) >= 1
+
+
+def test_osm_loader_reuses_valid_cache_without_live_download(monkeypatch, tmp_path):
+    import networkx as nx
+    import osmnx as ox
+    from gis.integrations.osm_loader import load_osm_road_network
+
+    g = nx.MultiDiGraph()
+    g.add_node(1, y=21.9272, x=99.1332)
+    g.add_node(2, y=21.9300, x=99.1350)
+    g.add_edge(1, 2, key=0, length=100.0, travel_time=10.0, osmid=888)
+
+    calls = []
+
+    def fake_graph_from_point(*args, **kwargs):
+        calls.append(ox.settings.cache_only_mode)
+        if ox.settings.cache_only_mode:
+            return g
+        raise AssertionError("Live Overpass should not be called on cache hit")
+
+    monkeypatch.setattr(ox, "graph_from_point", fake_graph_from_point)
+    monkeypatch.setattr(ox, "add_edge_speeds", lambda graph, **kwargs: graph)
+    monkeypatch.setattr(ox, "add_edge_travel_times", lambda graph: graph)
+
+    net = load_osm_road_network(
+        latitude=21.9272,
+        longitude=99.1332,
+        radius_m=3500,
+        cache_dir=str(tmp_path),
+    )
+    assert calls == [True]
+    assert len(net.nodes) == 2
+
+
+def test_osm_loader_retries_bounded_and_raises_on_all_providers_failing(monkeypatch):
+    import osmnx as ox
+    import time as time_mod
+    from gis.integrations.osm_loader import OSMUnavailableError, load_osm_road_network
+
+    monkeypatch.setenv("RESQAI_OVERPASS_URL", "https://p1.example/api")
+    monkeypatch.setenv("RESQAI_OVERPASS_FALLBACK_URLS", "https://p2.example/api")
+    monkeypatch.setenv("RESQAI_OVERPASS_MAX_RETRIES", "1")
+    monkeypatch.setenv("RESQAI_OVERPASS_BACKOFF_BASE", "0.1")
+
+    sleeps = []
+    monkeypatch.setattr(time_mod, "sleep", lambda s: sleeps.append(s))
+
+    attempts = []
+
+    def always_fail(*args, **kwargs):
+        attempts.append(ox.settings.overpass_url)
+        raise TimeoutError("Read timed out")
+
+    monkeypatch.setattr(ox, "graph_from_point", always_fail)
+
+    with pytest.raises(OSMUnavailableError):
+        load_osm_road_network(latitude=21.9272, longitude=99.1332, radius_m=3500, cache_dir=None)
+
+    # 2 endpoints x (1 initial + 1 retry) = 4 bounded attempts, 1 backoff sleep between rounds
+    assert attempts == [
+        "https://p1.example/api",
+        "https://p2.example/api",
+        "https://p1.example/api",
+        "https://p2.example/api",
+    ]
+    assert len(sleeps) == 1 and sleeps[0] >= 0.1
+
+
+def test_nuofu_us6000u321_dataset_coordinates_coverage_and_single_download(monkeypatch):
+    import gis.resqai_planner as planner
+    import backend.app.integrations.routing_client as routing_client
+    from gis.integrations.location_mapper import haversine_distance_m
+    from gis.routing.graph import RoadEdge, RoadNetwork, RoadNode
+
+    # Build a synthetic OSM-shaped RoadNetwork covering Nuofu, China (21.9272, 99.1332)
+    nuofu_net = RoadNetwork()
+    nuofu_net.add_node(RoadNode("NF_EMS", 21.936, 99.140))
+    nuofu_net.add_node(RoadNode("NF_HOSP", 21.918, 99.145))
+    nuofu_net.add_node(RoadNode("NF_SHELTER", 21.941, 99.128))
+    nuofu_net.add_node(RoadNode("NF_CLINIC", 21.910, 99.117))
+    nuofu_net.add_node(RoadNode("NF_EPI", 21.9272, 99.1332))
+    nuofu_net.add_node(RoadNode("NF_EAST", 21.934, 99.151))
+    nuofu_net.add_node(RoadNode("NF_SOUTH", 21.9115, 99.129))
+    nuofu_net.add_node(RoadNode("NF_NW", 21.943, 99.115))
+    for a, b, rid in [
+        ("NF_EMS", "NF_EPI", "osm:101:NF_EMS:NF_EPI"),
+        ("NF_EMS", "NF_EAST", "osm:102:NF_EMS:NF_EAST"),
+        ("NF_HOSP", "NF_SOUTH", "osm:103:NF_HOSP:NF_SOUTH"),
+        ("NF_SHELTER", "NF_NW", "osm:104:NF_SHELTER:NF_NW"),
+        ("NF_CLINIC", "NF_SOUTH", "osm:105:NF_CLINIC:NF_SOUTH"),
+        ("NF_EPI", "NF_SOUTH", "osm:106:NF_EPI:NF_SOUTH"),
+        ("NF_EPI", "NF_NW", "osm:107:NF_EPI:NF_NW"),
+    ]:
+        nuofu_net.add_edge(RoadEdge(a, b, 1.5, 3.0, road_id=rid, is_bidirectional=True))
+
+    osm_calls = []
+
+    def fake_load_osm_road_network(**kwargs):
+        osm_calls.append(kwargs)
+        return nuofu_net
+
+    monkeypatch.setattr(planner, "load_osm_road_network", fake_load_osm_road_network)
+    monkeypatch.setattr(routing_client, "load_osm_closures", lambda: {"blocked_segment_ids": []})
+
+    resp = client.post(
+        "/api/v1/gis/osm-plan",
+        json={
+            "selected_event": {
+                "event_id": "us6000u321",
+                "source_event_id": "us6000u321",
+                "latitude": 21.9272,
+                "longitude": 99.1332,
+                "magnitude": 4.4,
+                "place": "66 km WSW of Nuofu, China",
+                "data_source": "USGS",
+            }
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    plan = resp.json()
+
+    # Graph downloaded exactly once per planning request
+    assert len(osm_calls) == 1
+    call = osm_calls[0]
+    assert 21.85 <= call["latitude"] <= 22.00
+    assert 99.05 <= call["longitude"] <= 99.20
+
+    # All 4 affected zones and all 4 resource facilities are covered within the requested radius
+    mapped = plan["mapped_locations"]
+    assert len(mapped) == 8
+    for loc in mapped:
+        dist = haversine_distance_m(call["latitude"], call["longitude"], loc["latitude"], loc["longitude"])
+        assert dist <= call["radius_m"], f"{loc['location_id']} ({dist:.0f}m) outside radius {call['radius_m']}m"
+        assert loc["osm_reachable"] is True
+    assert plan["out_of_network_locations"] == []
+    assert plan["dataset_source"] == "data/ResQAI_Nuofu_China_Sample_Dataset"
+
+
+def test_osm_plan_503_structured_error_no_fake_routes_or_allocations(monkeypatch):
+    import osmnx as ox
+
+    monkeypatch.setenv("RESQAI_OVERPASS_MAX_RETRIES", "0")
+    monkeypatch.setattr(ox, "graph_from_point", lambda *a, **kw: (_ for _ in ()).throw(TimeoutError("Connection timed out")))
+
+    resp = client.post(
+        "/api/v1/gis/osm-plan",
+        json={
+            "selected_event": {
+                "event_id": "us6000u321",
+                "source_event_id": "us6000u321",
+                "latitude": 21.9272,
+                "longitude": 99.1332,
+                "magnitude": 4.4,
+                "place": "66 km WSW of Nuofu, China",
+                "data_source": "USGS",
+            }
+        },
+    )
+    assert resp.status_code == 503
+    body = resp.json()
+    assert body["error_code"] == "OSM_PROVIDER_UNAVAILABLE"
+    assert body["retryable"] is True
+    assert "could not be retrieved" in body["message"]
+    assert "routes_checked" not in body
+    assert "allocation" not in body
+    assert "out_of_network_locations" not in body

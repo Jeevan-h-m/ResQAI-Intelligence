@@ -1,0 +1,19 @@
+{
+  "source_event_id": "us6000u321",
+  "event_id": "us6000u321",
+  "magnitude": 4.4,
+  "place": "66 km WSW of Nuofu, China",
+  "depth_km": 10,
+  "event_time": "2026-10-17T21:08:24Z",
+  "latitude": 21.9272,
+  "longitude": 99.1332,
+  "data_source": "USGS",
+  "source_updated_at": "2026-10-18T02:27:44Z",
+  "event_status": "reviewed",
+  "source_url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000u321",
+  "data_notes": {
+    "earthquake_metadata": "Based on event details supplied by the user.",
+    "facilities_resources_and_demand": "Synthetic demonstration data; not verified real-world emergency inventory.",
+    "road_network": "Not included. Use the application's OpenStreetMap integration for road geometry and routing."
+  }
+}

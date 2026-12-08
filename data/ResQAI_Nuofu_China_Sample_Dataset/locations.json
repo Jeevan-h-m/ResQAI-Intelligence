@@ -1,0 +1,82 @@
+[
+  {
+    "location_id": "LOC_CN_NUFU_EMS",
+    "name": "SIM Ambulance Base - Nuofu Test",
+    "location_type": "ambulance_station",
+    "node_id": "N_CN_NUFU_EMS",
+    "latitude": 21.936,
+    "longitude": 99.14,
+    "status": "operational",
+    "data_status": "synthetic"
+  },
+  {
+    "location_id": "LOC_CN_NUFU_HOSP",
+    "name": "SIM Medical Center - Nuofu Test",
+    "location_type": "hospital",
+    "node_id": "N_CN_NUFU_HOSP",
+    "latitude": 21.918,
+    "longitude": 99.145,
+    "status": "operational",
+    "data_status": "synthetic"
+  },
+  {
+    "location_id": "LOC_CN_NUFU_SHELTER",
+    "name": "SIM Shelter - Nuofu Test",
+    "location_type": "shelter",
+    "node_id": "N_CN_NUFU_SHELTER",
+    "latitude": 21.941,
+    "longitude": 99.128,
+    "status": "operational",
+    "data_status": "synthetic"
+  },
+  {
+    "location_id": "LOC_CN_NUFU_CLINIC",
+    "name": "SIM Clinic - Nuofu Test",
+    "location_type": "hospital",
+    "node_id": "N_CN_NUFU_CLINIC",
+    "latitude": 21.91,
+    "longitude": 99.117,
+    "status": "operational",
+    "data_status": "synthetic"
+  },
+  {
+    "location_id": "ZONE_CN_NUFU_EPICENTER",
+    "name": "Synthetic affected zone - USGS epicenter us6000u321",
+    "location_type": "affected_zone",
+    "node_id": "N_CN_NUFU_EPICENTER",
+    "latitude": 21.9272,
+    "longitude": 99.1332,
+    "status": "operational",
+    "data_status": "synthetic_demand"
+  },
+  {
+    "location_id": "ZONE_CN_NUFU_EAST",
+    "name": "Synthetic affected zone - East of epicenter",
+    "location_type": "affected_zone",
+    "node_id": "N_CN_NUFU_EAST",
+    "latitude": 21.934,
+    "longitude": 99.151,
+    "status": "operational",
+    "data_status": "synthetic_demand"
+  },
+  {
+    "location_id": "ZONE_CN_NUFU_SOUTH",
+    "name": "Synthetic affected zone - South of epicenter",
+    "location_type": "affected_zone",
+    "node_id": "N_CN_NUFU_SOUTH",
+    "latitude": 21.9115,
+    "longitude": 99.129,
+    "status": "operational",
+    "data_status": "synthetic_demand"
+  },
+  {
+    "location_id": "ZONE_CN_NUFU_NORTHWEST",
+    "name": "Synthetic affected zone - Northwest of epicenter",
+    "location_type": "affected_zone",
+    "node_id": "N_CN_NUFU_NORTHWEST",
+    "latitude": 21.943,
+    "longitude": 99.115,
+    "status": "operational",
+    "data_status": "synthetic_demand"
+  }
+]

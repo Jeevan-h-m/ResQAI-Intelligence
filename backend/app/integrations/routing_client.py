@@ -10,6 +10,13 @@ from pydantic import ValidationError
 from backend.app.schemas.gis_planning import GenericDisasterPlanRequest
 from gis.integrations.location_mapper import haversine_distance_m
 from gis.integrations.osm_facilities import load_osm_facilities, load_osm_impact_zones
+from gis.estimated_network import build_estimated_network
+from gis.input_validation import (
+    normalize_availability_status,
+    normalize_location_status,
+    normalize_resource_type,
+)
+from gis.plan_summary import summarize_plan
 from gis.resqai_planner import (
     build_response_plan,
     build_osm_response_plan,
@@ -80,23 +87,25 @@ def create_simulated_plan(
 
 
 def _find_configured_test_dataset(event_id: str) -> tuple[Path, dict[str, Any]] | None:
-    """Discover a configured test dataset under test_datasets/ matching event_id."""
-    if not TEST_DATASETS_DIR.exists():
-        return None
-    for candidate_dir in sorted(TEST_DATASETS_DIR.iterdir()):
-        if not candidate_dir.is_dir():
+    """Discover a configured test dataset under test_datasets/ or data/ matching event_id."""
+    search_roots = (TEST_DATASETS_DIR, PROJECT_ROOT / "data")
+    for root_dir in search_roots:
+        if not root_dir.exists():
             continue
-        ctx_path = candidate_dir / "event_context.json"
-        if not ctx_path.exists():
-            continue
-        try:
-            with ctx_path.open("r", encoding="utf-8") as f:
-                ctx = json.load(f)
-        except Exception:
-            continue
-        ctx_id = str(ctx.get("source_event_id") or ctx.get("event_id") or "").strip()
-        if ctx_id == event_id:
-            return candidate_dir, ctx
+        for candidate_dir in sorted(root_dir.iterdir()):
+            if not candidate_dir.is_dir():
+                continue
+            ctx_path = candidate_dir / "event_context.json"
+            if not ctx_path.exists():
+                continue
+            try:
+                with ctx_path.open("r", encoding="utf-8") as f:
+                    ctx = json.load(f)
+            except Exception:
+                continue
+            ctx_id = str(ctx.get("source_event_id") or ctx.get("event_id") or "").strip()
+            if ctx_id == event_id:
+                return candidate_dir, ctx
     return None
 
 
@@ -207,7 +216,10 @@ def _resolve_selected_event_payload(
     if matched_dataset is not None:
         dataset_dir, _ctx = matched_dataset
         dataset = _load_configured_test_dataset(dataset_dir)
-        rel_dir = f"test_datasets/{dataset_dir.name}"
+        try:
+            rel_dir = str(dataset_dir.relative_to(PROJECT_ROOT)).replace("\\", "/")
+        except ValueError:
+            rel_dir = dataset_dir.name
         resolved_payload = {
             **payload,
             "locations": dataset["locations"],
@@ -215,6 +227,10 @@ def _resolve_selected_event_payload(
             "resource_requirements": dataset["resource_requirements"],
             "selected_event": event_meta,
         }
+        try:
+            dataset_radius_m = _scenario_routing_radius_m(resolved_payload)
+        except ValueError:
+            dataset_radius_m = MAX_SCENARIO_ROUTING_RADIUS_M
         extra_meta = {
             "selected_event": event_meta,
             "dataset_source": rel_dir,
@@ -227,7 +243,7 @@ def _resolve_selected_event_payload(
             },
         }
         return resolved_payload, {
-            "radius_m": MAX_SCENARIO_ROUTING_RADIUS_M,
+            "radius_m": dataset_radius_m,
             "max_snap_distance_m": SCENARIO_MAX_SNAP_DISTANCE_M,
             "mark_unreachable_out_of_range": True,
         }, extra_meta
@@ -395,7 +411,7 @@ def _resolve_generic_disaster_plan_request(
             "latitude": zone.latitude,
             "longitude": zone.longitude,
             "node_id": None,
-            "status": zone.status,
+            "status": normalize_location_status(zone.status),
             "priority": zone.priority,
             "affected_population": zone.affected_population,
         })
@@ -405,7 +421,7 @@ def _resolve_generic_disaster_plan_request(
             requirements.append({
                 "requirement_id": req_item.requirement_id or f"REQ_{zone.zone_id}_{idx}_{req_item.resource_type.upper()}",
                 "zone_id": zone.zone_id,
-                "resource_type": req_item.resource_type,
+                "resource_type": normalize_resource_type(req_item.resource_type),
                 "required_quantity": req_item.required_quantity,
                 "priority": req_item.priority if req_item.priority is not None else zone.priority,
             })
@@ -421,15 +437,15 @@ def _resolve_generic_disaster_plan_request(
                 "latitude": fac.latitude,
                 "longitude": fac.longitude,
                 "node_id": None,
-                "status": fac.operational_status,
+                "status": normalize_location_status(fac.operational_status),
             })
             for res in fac.available_resources:
                 resources.append({
                     "resource_id": res.resource_id,
-                    "resource_type": res.resource_type,
+                    "resource_type": normalize_resource_type(res.resource_type),
                     "location_id": res.facility_id or fac.facility_id,
                     "available_quantity": res.quantity,
-                    "status": res.availability_status,
+                    "status": normalize_availability_status(res.availability_status),
                     "capacity": res.capacity,
                     "operational_constraints": res.operational_constraints,
                 })
@@ -454,10 +470,10 @@ def _resolve_generic_disaster_plan_request(
             raise ValueError(f"Resource {res.resource_id} must specify facility_id or location_id")
         resources.append({
             "resource_id": res.resource_id,
-            "resource_type": res.resource_type,
+            "resource_type": normalize_resource_type(res.resource_type),
             "location_id": res.facility_id,
             "available_quantity": res.quantity,
-            "status": res.availability_status,
+            "status": normalize_availability_status(res.availability_status),
             "capacity": res.capacity,
             "operational_constraints": res.operational_constraints,
         })
@@ -494,6 +510,9 @@ def _resolve_generic_disaster_plan_request(
             "radius_m": radius_m,
             "max_snap_distance_m": max_snap,
             "mark_unreachable_out_of_range": True,
+            "routing_mode": req.routing_mode,
+            "estimated_speed_kmh": req.estimated_speed_kmh,
+            "estimated_detour_factor": req.estimated_detour_factor,
         },
         extra_meta,
     )
@@ -532,7 +551,45 @@ def create_osm_plan(
         planner_kwargs["radius_m"] = _scenario_routing_radius_m(working_payload)
         planner_kwargs["max_snap_distance_m"] = SCENARIO_MAX_SNAP_DISTANCE_M
 
-    plan = build_osm_response_plan(**planner_kwargs)
+    # Routing-mode options only exist for the generic (user-input) workflow.
+    routing_mode = planner_kwargs.pop("routing_mode", "osm")
+    speed_kmh = planner_kwargs.pop("estimated_speed_kmh", 30.0)
+    detour = planner_kwargs.pop("estimated_detour_factor", 1.35)
+
+    def _estimated_plan() -> dict[str, Any]:
+        return build_osm_response_plan(
+            unified_payload=unified_payload,
+            network_override=build_estimated_network(
+                working_payload["locations"], detour_factor=detour, speed_kmh=speed_kmh
+            ),
+            routing_source_label="estimated_straight_line",
+        )
+
+    fallback_reason: str | None = None
+    if routing_mode == "estimated":
+        plan = _estimated_plan()
+    elif routing_mode == "auto":
+        try:
+            plan = build_osm_response_plan(**planner_kwargs)
+        except RuntimeError as exc:  # OSM download failed (offline, Overpass down, no roads)
+            fallback_reason = str(exc)
+            plan = _estimated_plan()
+    else:
+        plan = build_osm_response_plan(**planner_kwargs)
+
     if extra_meta:
         plan.update(extra_meta)
+    if fallback_reason is not None:
+        plan.setdefault("warnings", []).append(
+            "OpenStreetMap was unreachable, so travel times use an estimated straight-line "
+            f"network (x{detour} detour, {speed_kmh:g} km/h). Reason: {fallback_reason}"
+        )
+        plan["routing_fallback"] = {"used": True, "reason": fallback_reason}
+
+    if extra_meta.get("dataset_source") == "generic_input_driven":
+        plan["summary"] = summarize_plan(
+            plan,
+            working_payload["locations"],
+            working_payload["resource_requirements"],
+        )
     return plan

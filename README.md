@@ -42,6 +42,38 @@ Disaster Data (USGS / Simulated Drill)
 
 ---
 
+## Using Your Own Zone Data (Custom Zone Planner)
+
+Open `Frontend/planner.html` (sidebar: *Custom Zone Planner*), or call the API directly.
+
+1. `GET  /api/v1/gis/plan-generic/sample` - an editable example of the input format.
+2. `POST /api/v1/gis/plan-generic/validate` - checks your data and returns **all** errors and warnings
+   (duplicate ids, resources at unknown facilities, demand for a resource nobody stocks, shortfalls, ...).
+3. `POST /api/v1/gis/plan-generic` - validates, routes, optimizes and returns the plan plus a `summary`
+   (per-zone coverage, per-facility dispatch, unmet demand with reasons).
+
+Input shape: `disaster` (id, type, lat/lon), `affected_zones[]` (id, lat/lon, priority, `resource_requirements[]`),
+`facilities[]` (id, lat/lon, status, `available_resources[]`). The web page also imports CSV
+(`zones.csv`: zone_id,name,latitude,longitude,priority,affected_population,resource_type,required_quantity;
+`facilities.csv`: facility_id,name,facility_type,latitude,longitude,status,resource_id,resource_type,quantity).
+
+`routing_mode`: `auto` (default - OpenStreetMap, falling back to an *estimated* straight-line network if OSM
+cannot be reached via any configured Overpass mirror - typically within a few seconds), `osm` (strict), or `estimated` (never contacts OSM).
+Estimated plans are labelled `estimated_straight_line` and are rough planning figures, not road-accurate routes.
+Resource types and statuses are normalised (`"Water Tanker"` = `water_tanker`, `"Active"` = operational).
+
+---
+
+## OpenStreetMap (Overpass) Resilience Settings
+
+The OSM loader reads the local cache first, then tries several Overpass mirrors with bounded retries.
+Optional environment variables: `RESQAI_OVERPASS_URL`, `RESQAI_OVERPASS_FALLBACK_URLS` (comma-separated),
+`RESQAI_OVERPASS_CONNECT_TIMEOUT` (5 s), `RESQAI_OVERPASS_READ_TIMEOUT` (15 s),
+`RESQAI_OVERPASS_MAX_RETRIES` (1, max 3), `RESQAI_OVERPASS_BACKOFF_BASE` (0.5 s).
+When every mirror fails, strict OSM endpoints return HTTP 503 `OSM_PROVIDER_UNAVAILABLE` (retryable).
+
+---
+
 ## Database Setup & Seeding (MySQL Mode)
 
 1. Ensure MySQL 8.x is running and configure credentials in `.env`.

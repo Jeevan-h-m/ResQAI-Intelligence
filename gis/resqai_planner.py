@@ -291,8 +291,15 @@ def build_osm_response_plan(
     max_snap_distance_m: float | None = None,
     mark_unreachable_out_of_range: bool = False,
     unified_payload: dict[str, Any] | None = None,
+    network_override: RoadNetwork | None = None,
+    routing_source_label: str | None = None,
 ) -> dict[str, Any]:
-    """Build a response plan using OpenStreetMap roads, A*, and OR-Tools."""
+    """Build a response plan using OpenStreetMap roads, A*, and OR-Tools.
+
+    ``network_override`` lets callers supply a pre-built network (for example
+    the straight-line estimate used when OSM is unreachable). When given, no
+    OSM download or OSM closure application happens.
+    """
     data_dir = Path(data_dir)
 
     # 1. Load location, resource, and demand data.
@@ -328,14 +335,17 @@ def build_osm_response_plan(
         float(location["longitude"]) for location in locations
     ) / len(locations)
 
-    # 3. Load the OSM road network.
-    network = load_osm_road_network(
-        latitude=latitude,
-        longitude=longitude,
-        radius_m=radius_m,
-        fallback_speed_kmh=fallback_speed_kmh,
-        cache_dir=cache_dir,
-    )
+    # 3. Load the OSM road network (or use the supplied override).
+    if network_override is not None:
+        network = network_override
+    else:
+        network = load_osm_road_network(
+            latitude=latitude,
+            longitude=longitude,
+            radius_m=radius_m,
+            fallback_speed_kmh=fallback_speed_kmh,
+            cache_dir=cache_dir,
+        )
 
     if not network.nodes:
         raise ValueError("OSM returned an empty road network")
@@ -346,10 +356,13 @@ def build_osm_response_plan(
         if unified_payload is not None
         else None
     )
-    applied_closures,skipped_closures = _apply_osm_closures(
-    network,
-    closure_state,
-    )
+    if network_override is not None:
+        applied_closures, skipped_closures = [], []
+    else:
+        applied_closures, skipped_closures = _apply_osm_closures(
+            network,
+            closure_state,
+        )
 
     # 5. Snap each location to its nearest OSM road-network node.
     mapped_locations = map_locations_to_osm_nodes(
@@ -452,7 +465,7 @@ def build_osm_response_plan(
 
     # 8. Return the complete response.
     return {
-        "routing_source": "OpenStreetMap",
+        "routing_source": routing_source_label or "OpenStreetMap",
         "routing_metric": "travel_time_min",
         "travel_cost_unit": "seconds",
         "network": {
@@ -479,12 +492,16 @@ def build_osm_response_plan(
 
         "routes_checked": route_details,
         "allocation": allocation,
-        "notes": [
+        "notes": ([
+            "Road network is an ESTIMATE: straight-line distance x detour factor at a fixed speed.",
+            "No real road geometry or road closures were used; treat travel times as rough planning figures.",
+        ] if network_override is not None else [
             "Road network data is obtained from OpenStreetMap.",
             "Digital Twin OSM segment closures are excluded from A* routing.",
             "OSM segment IDs identify a physical way segment by OSM way and endpoint pair.",
-            "Travel times are estimates, not live traffic information.",
             "Location snapping uses straight-line distance to the nearest OSM node.",
+        ]) + [
+            "Travel times are estimates, not live traffic information.",
             "Destinations without a valid route are excluded from allocation eligibility.",
             "Travel costs are converted into integer seconds for optimization.",
             "A human authority must approve all emergency deployments.",

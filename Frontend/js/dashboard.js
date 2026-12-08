@@ -11,6 +11,9 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function initWorkstationDashboard() {
+  // Only run workstation initialization on pages that host the workstation map.
+  if (!document.getElementById('permanent-full-map')) return;
+
   try {
     const [eqData, assData] = await Promise.all([
       ResQAPI.getEarthquakes(),
