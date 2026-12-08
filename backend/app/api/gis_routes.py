@@ -134,10 +134,11 @@ def create_osm_response_plan(payload: dict[str, Any]):
     except OSMUnavailableError:
         return _osm_unavailable_response()
     except (FileNotFoundError, ValueError, KeyError, TypeError) as exc:
+        logger.warning("OSM GIS input rejected error_type=%s", type(exc).__name__)
         raise HTTPException(
             status_code=422,
-            detail=f"Invalid OSM GIS input payload: {exc}",
-        ) from exc
+            detail="Invalid OSM GIS input payload.",
+        ) from None
     except Exception:
         logger.exception("OSM GIS planning failed")
         raise HTTPException(
@@ -203,10 +204,11 @@ def create_generic_disaster_plan(request: GenericDisasterPlanRequest):
     except OSMUnavailableError:
         return _osm_unavailable_response()
     except (FileNotFoundError, ValueError, KeyError, TypeError) as exc:
+        logger.warning("Generic GIS input rejected error_type=%s", type(exc).__name__)
         raise HTTPException(
             status_code=422,
-            detail=f"Invalid disaster planning payload: {exc}",
-        ) from exc
+            detail="Invalid disaster planning payload.",
+        ) from None
     except Exception:
         logger.exception("Generic GIS planning failed")
         raise HTTPException(
@@ -250,7 +252,11 @@ def recalculate_gis_plan(request: RecalculateRequest | None = None):
     except OSMUnavailableError:
         return _osm_unavailable_response()
     except (FileNotFoundError, ValueError, KeyError, TypeError) as exc:
-        raise HTTPException(status_code=422, detail=f"Recalculation failed: {exc}") from exc
+        logger.warning("GIS plan recalculation rejected error_type=%s", type(exc).__name__)
+        raise HTTPException(
+            status_code=422,
+            detail="Recalculation failed due to invalid input.",
+        ) from None
     except Exception:
         logger.exception("GIS plan recalculation failed")
         raise HTTPException(status_code=500, detail="Recalculation failed.") from None

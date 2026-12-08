@@ -280,10 +280,10 @@ def _resolve_selected_event_payload(
     facility_error = None
     try:
         facilities = load_osm_facilities(ev_lat, ev_lon, radius_m=DEFAULT_FACILITY_SEARCH_RADIUS_M)
-    except Exception as exc:
+    except Exception:
         facilities = []
         facility_status = "unavailable"
-        facility_error = f"{type(exc).__name__}: {exc}"
+        facility_error = "OpenStreetMap facility lookup failed."
 
     radius_km = impact_radius_km(magnitude)
     osm_zones: list[dict[str, Any]] = []
@@ -296,9 +296,9 @@ def _resolve_selected_event_payload(
             radius_m=min(int(radius_km * 1000), MAX_ZONE_SEARCH_RADIUS_M, DEFAULT_FACILITY_SEARCH_RADIUS_M),
         )
         zone_status = "success"
-    except Exception as exc:
+    except Exception:
         zone_status = "unavailable"
-        zone_error = f"{type(exc).__name__}: {exc}"
+        zone_error = "OpenStreetMap place lookup failed."
 
     scenario = build_disaster_scenario(
         event=event_meta,
@@ -461,9 +461,9 @@ def _resolve_generic_disaster_plan_request(
             warnings.append(
                 "OSM facility discovery returned geographic locations only; no verified real-world resource inventory was supplied."
             )
-        except Exception as exc:
+        except Exception:
             facility_provenance = "unavailable"
-            warnings.append(f"OSM facility lookup failed: {type(exc).__name__}: {exc}")
+            warnings.append("OSM facility lookup failed.")
 
     for res in req.resources:
         if not res.facility_id:
