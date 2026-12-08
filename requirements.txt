@@ -1,5 +1,9 @@
 ortools>=9.10,<10
 fastapi
 uvicorn
+pydantic>=2
 httpx
 mysql-connector-python
+osmnx>=2.0,<3
+jsonschema
+pytest

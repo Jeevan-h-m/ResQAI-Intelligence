@@ -47,6 +47,10 @@
           <i class="fa-solid fa-map-location-dot"></i>
           <span>Interactive Map</span>
         </a>
+        <a href="planner.html" class="menu-item">
+          <i class="fa-solid fa-route"></i>
+          <span>Custom Zone Planner</span>
+        </a>
         <a href="analytics.html" class="menu-item">
           <i class="fa-solid fa-chart-line"></i>
           <span>Analytics</span>
@@ -111,8 +115,8 @@
             </div>
             <div class="kpi-info">
               <span class="kpi-label">Monitored Quakes</span>
-              <span class="kpi-val" id="kpi-total-count">6</span>
-              <span class="kpi-sub">Active Indian Seismic Cluster</span>
+              <span class="kpi-val" id="kpi-total-count">--</span>
+              <span class="kpi-sub">Loaded from backend feed</span>
             </div>
           </div>
 
@@ -122,8 +126,8 @@
             </div>
             <div class="kpi-info">
               <span class="kpi-label">Peak Magnitude</span>
-              <span class="kpi-val" style="color:var(--status-danger);" id="kpi-max-mag">6.2 Mw</span>
-              <span class="kpi-sub">Critical / Uttarkashi Mainshock</span>
+              <span class="kpi-val" style="color:var(--status-danger);" id="kpi-max-mag">--</span>
+              <span class="kpi-sub" id="kpi-max-mag-sub">Loading peak event...</span>
             </div>
           </div>
 
@@ -132,9 +136,9 @@
               <i class="fa-solid fa-arrows-down-to-line"></i>
             </div>
             <div class="kpi-info">
-              <span class="kpi-label">Shallow Events (<30km)</span>
-              <span class="kpi-val" style="color:var(--status-warning);" id="kpi-shallow-count">5</span>
-              <span class="kpi-sub">High Surface Shaking Potential</span>
+              <span class="kpi-label">Shallow Events (&lt;30km)</span>
+              <span class="kpi-val" style="color:var(--status-warning);" id="kpi-shallow-count">--</span>
+              <span class="kpi-sub">Depth ≤ 30 km</span>
             </div>
           </div>
 
@@ -144,8 +148,8 @@
             </div>
             <div class="kpi-info">
               <span class="kpi-label">Telemetry Grid Status</span>
-              <span class="kpi-val" style="color:var(--status-success);" id="kpi-network-status">48/48 Online</span>
-              <span class="kpi-sub">IMD / USGS / Wadia Synchronized</span>
+              <span class="kpi-val" style="color:var(--status-success);" id="kpi-network-status">--</span>
+              <span class="kpi-sub">Backend API &amp; USGS feed</span>
             </div>
           </div>
 
@@ -156,7 +160,7 @@
           
           <div class="search-box">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" id="table-search-input" class="search-input" placeholder="Search by location, district, event ID, or agency (e.g. Uttarkashi, IMD, Bhatwari)...">
+            <input type="text" id="table-search-input" class="search-input" placeholder="Search by location, event ID, or data source (e.g. USGS, SIMULATED_DRILL)...">
           </div>
 
           <!-- Quick Magnitude Chips -->

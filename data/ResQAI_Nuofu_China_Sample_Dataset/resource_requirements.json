@@ -1,0 +1,93 @@
+[
+  {
+    "requirement_id": "REQ_CN_EP_AMB",
+    "zone_id": "ZONE_CN_NUFU_EPICENTER",
+    "resource_type": "ambulance",
+    "required_quantity": 2,
+    "priority": 5
+  },
+  {
+    "requirement_id": "REQ_CN_EP_RESCUE",
+    "zone_id": "ZONE_CN_NUFU_EPICENTER",
+    "resource_type": "rescue_team",
+    "required_quantity": 3,
+    "priority": 5
+  },
+  {
+    "requirement_id": "REQ_CN_EP_MED",
+    "zone_id": "ZONE_CN_NUFU_EPICENTER",
+    "resource_type": "medical_kit",
+    "required_quantity": 30,
+    "priority": 5
+  },
+  {
+    "requirement_id": "REQ_CN_EP_BEDS",
+    "zone_id": "ZONE_CN_NUFU_EPICENTER",
+    "resource_type": "shelter_bed",
+    "required_quantity": 20,
+    "priority": 5
+  },
+  {
+    "requirement_id": "REQ_CN_E_AMB",
+    "zone_id": "ZONE_CN_NUFU_EAST",
+    "resource_type": "ambulance",
+    "required_quantity": 2,
+    "priority": 4
+  },
+  {
+    "requirement_id": "REQ_CN_E_RESCUE",
+    "zone_id": "ZONE_CN_NUFU_EAST",
+    "resource_type": "rescue_team",
+    "required_quantity": 2,
+    "priority": 4
+  },
+  {
+    "requirement_id": "REQ_CN_E_MED",
+    "zone_id": "ZONE_CN_NUFU_EAST",
+    "resource_type": "medical_kit",
+    "required_quantity": 25,
+    "priority": 4
+  },
+  {
+    "requirement_id": "REQ_CN_S_AMB",
+    "zone_id": "ZONE_CN_NUFU_SOUTH",
+    "resource_type": "ambulance",
+    "required_quantity": 1,
+    "priority": 3
+  },
+  {
+    "requirement_id": "REQ_CN_S_RESCUE",
+    "zone_id": "ZONE_CN_NUFU_SOUTH",
+    "resource_type": "rescue_team",
+    "required_quantity": 2,
+    "priority": 3
+  },
+  {
+    "requirement_id": "REQ_CN_S_BEDS",
+    "zone_id": "ZONE_CN_NUFU_SOUTH",
+    "resource_type": "shelter_bed",
+    "required_quantity": 45,
+    "priority": 3
+  },
+  {
+    "requirement_id": "REQ_CN_NW_AMB",
+    "zone_id": "ZONE_CN_NUFU_NORTHWEST",
+    "resource_type": "ambulance",
+    "required_quantity": 1,
+    "priority": 2
+  },
+  {
+    "requirement_id": "REQ_CN_NW_MED",
+    "zone_id": "ZONE_CN_NUFU_NORTHWEST",
+    "resource_type": "medical_kit",
+    "required_quantity": 20,
+    "priority": 2
+  },
+  {
+    "requirement_id": "REQ_CN_NW_BEDS",
+    "zone_id": "ZONE_CN_NUFU_NORTHWEST",
+    "resource_type": "shelter_bed",
+    "required_quantity": 30,
+    "priority": 2
+  }
+]

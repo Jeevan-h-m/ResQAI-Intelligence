@@ -1,0 +1,92 @@
+{
+  "locations": [
+    {
+      "location_id": "LOC_BO_UYU_EMS",
+      "name": "Synthetic EMS Post A",
+      "location_type": "ambulance_station",
+      "latitude": -21.191416,
+      "longitude": -67.193145,
+      "status": "operational",
+      "priority": 1,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "location_id": "LOC_BO_UYU_MED",
+      "name": "Synthetic Medical Aid Point",
+      "location_type": "medical_point",
+      "latitude": -21.144569,
+      "longitude": -67.240486,
+      "status": "operational",
+      "priority": 1,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "location_id": "LOC_BO_UYU_RESCUE",
+      "name": "Synthetic Rescue Unit Base",
+      "location_type": "rescue_station",
+      "latitude": -21.215741,
+      "longitude": -67.245316,
+      "status": "operational",
+      "priority": 1,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "location_id": "LOC_BO_UYU_HOSP",
+      "name": "Synthetic Regional Hospital",
+      "location_type": "hospital",
+      "latitude": -21.112137,
+      "longitude": -67.170924,
+      "status": "operational",
+      "priority": 1,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "location_id": "LOC_BO_UYU_SUPPLY",
+      "name": "Synthetic Relief Supply Depot",
+      "location_type": "warehouse",
+      "latitude": -21.157182,
+      "longitude": -67.144838,
+      "status": "operational",
+      "priority": 1,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "location_id": "ZONE_BO_UYU_EPICENTER",
+      "name": "Synthetic Epicenter Response Zone",
+      "location_type": "affected_zone",
+      "latitude": -21.1752,
+      "longitude": -67.2144,
+      "status": "operational",
+      "priority": 5,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "location_id": "ZONE_BO_UYU_NORTH",
+      "name": "Synthetic North Response Zone",
+      "location_type": "affected_zone",
+      "latitude": -21.12565,
+      "longitude": -67.228892,
+      "status": "operational",
+      "priority": 4,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "location_id": "ZONE_BO_UYU_SOUTH",
+      "name": "Synthetic South Response Zone",
+      "location_type": "affected_zone",
+      "latitude": -21.229254,
+      "longitude": -67.190247,
+      "status": "operational",
+      "priority": 3,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    }
+  ]
+}

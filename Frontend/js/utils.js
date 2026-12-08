@@ -83,19 +83,34 @@ function getRiskLevel(magnitude, depth) {
 
 // --- Operational Situation Summary Briefing Generator ---
 function generateSituationBrief(eq) {
-  const mag = parseFloat(eq.magnitude) || 0;
-  const place = eq.place || 'Uttarkashi, Uttarakhand, India';
-  const depth = eq.depth_km || 12;
+  if (!eq || typeof eq !== 'object') {
+    return {
+      briefText: 'Situation brief unavailable: no seismic event data provided.',
+      actions: ['Awaiting backend earthquake and assessment data'],
+      risk: 'Unavailable'
+    };
+  }
 
-  const briefText = `A severe magnitude ${mag.toFixed(1)} shallow-focus earthquake occurred near ${place} at a hypocenter depth of ${depth} km. Due to steep Himalayan topography and proximity to inhabited mountain villages, there is a critical risk of major landslides and road blockades along emergency corridors. Immediate mobilization of NDRF USAR units and BRO road clearing machinery is recommended for life-safety operations.`;
-  
-  const actions = [
-    'Mobilize NDRF 15th Battalion USAR Teams to Uttarkashi sector',
-    'Alert BRO Heavy Machinery for Gangotri Highway landslide clearance',
-    'Deploy Mobile Satellite Telemetry Unit & Alert District Magistrate'
-  ];
+  const hasMag = eq.magnitude !== null && eq.magnitude !== undefined && !Number.isNaN(Number(eq.magnitude));
+  const hasDepth = eq.depth_km !== null && eq.depth_km !== undefined && !Number.isNaN(Number(eq.depth_km));
+  const magText = hasMag ? `M${Number(eq.magnitude).toFixed(1)}` : 'magnitude unavailable';
+  const placeText = eq.place ? String(eq.place) : 'location unavailable';
+  const depthText = hasDepth ? `${Number(eq.depth_km).toFixed(1)} km` : 'depth unavailable';
+  const sourceText = eq.data_source ? `Source: ${eq.data_source}. ` : '';
 
-  return { briefText, actions, risk: 'Critical' };
+  const briefText = eq.assessment
+    ? `${sourceText}${eq.assessment} — ${magText} near ${placeText} (depth: ${depthText}). ${eq.reason || ''}`.trim()
+    : `${sourceText}Seismic event ${magText} recorded near ${placeText} (depth: ${depthText}). Rule-based impact assessment is pending or unavailable.`;
+
+  const actions = [];
+  if (eq.next_action) {
+    actions.push(String(eq.next_action));
+  } else {
+    actions.push('Awaiting verified backend assessment and human operator review');
+  }
+
+  const riskInfo = hasMag ? getRiskLevel(eq.magnitude, eq.depth_km) : { level: 'Unavailable' };
+  return { briefText, actions, risk: riskInfo.level };
 }
 
 // --- Date & Relative Time Formatters ---
@@ -126,31 +141,9 @@ function timeAgo(dateString) {
   return interval + ' mins ago';
 }
 
-// --- Single Earthquake Event in India (Exact requirement: ONLY 1 AND IN INDIA) ---
-const MockData = {
-  earthquakes: [
-    {
-      source_event_id: "in2026k901",
-      magnitude: 6.2,
-      place: "34 km North of Uttarkashi, Uttarakhand, India",
-      latitude: 30.726,
-      longitude: 78.443,
-      depth_km: 12.0,
-      event_time: new Date(Date.now() - 15 * 60000).toISOString(),
-      source_updated_at: new Date(Date.now() - 10 * 60000).toISOString(),
-      event_status: "critical",
-      source_url: "https://earthquake.usgs.gov/earthquakes/eventpage/in2026k901"
-    }
-  ],
-
-  assessments: [
-    {
-      event_id: "in2026k901",
-      magnitude: 6.2,
-      place: "34 km North of Uttarkashi, Uttarakhand, India",
-      assessment: "CRITICAL SEISMIC DISASTER - HIGH HIMALAYAN RESCUE PRIORITY",
-      reason: "Shallow hypocenter depth (12.0 km) with magnitude 6.2 near steep Himalayan terrain in Uttarakhand. Severe landslide blockades along Uttarkashi-Gangotri highway and structural disruption to local mountain villages expected.",
-      next_action: "Mobilize NDRF 15th Battalion USAR teams, alert BRO highway clearing machinery, deploy satellite communications unit to Uttarkashi EOC."
-    }
-  ]
+// --- Explicit Simulated Drill Fixture (only used if offline simulation is requested) ---
+const SimulatedDrillFallback = {
+  dataset_label: "SIMULATED_DRILL_NOT_LIVE",
+  earthquakes: [],
+  assessments: []
 };

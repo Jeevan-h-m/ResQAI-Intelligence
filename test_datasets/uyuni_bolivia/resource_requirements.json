@@ -1,0 +1,58 @@
+{
+  "resource_requirements": [
+    {
+      "requirement_id": "REQ_BO_EPICENTER_AMB",
+      "zone_id": "ZONE_BO_UYU_EPICENTER",
+      "resource_type": "ambulance",
+      "quantity": 2,
+      "priority": 5,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "requirement_id": "REQ_BO_EPICENTER_RESCUE",
+      "zone_id": "ZONE_BO_UYU_EPICENTER",
+      "resource_type": "rescue_team",
+      "quantity": 1,
+      "priority": 5,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "requirement_id": "REQ_BO_EPICENTER_MED",
+      "zone_id": "ZONE_BO_UYU_EPICENTER",
+      "resource_type": "medical_team",
+      "quantity": 1,
+      "priority": 5,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "requirement_id": "REQ_BO_NORTH_AMB",
+      "zone_id": "ZONE_BO_UYU_NORTH",
+      "resource_type": "ambulance",
+      "quantity": 1,
+      "priority": 4,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "requirement_id": "REQ_BO_NORTH_SUPPLY",
+      "zone_id": "ZONE_BO_UYU_NORTH",
+      "resource_type": "relief_supplies",
+      "quantity": 2,
+      "priority": 3,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "requirement_id": "REQ_BO_SOUTH_RESCUE",
+      "zone_id": "ZONE_BO_UYU_SOUTH",
+      "resource_type": "rescue_team",
+      "quantity": 1,
+      "priority": 3,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    }
+  ]
+}

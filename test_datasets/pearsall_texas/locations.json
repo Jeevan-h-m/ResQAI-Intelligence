@@ -1,0 +1,182 @@
+[
+  {
+    "location_id": "LOC_TX_PEA_EMS",
+    "name": "SIM EMS Base - Pearsall",
+    "location_type": "ambulance_station",
+    "node_id": "N_PEARLSALL_EMS",
+    "latitude": 28.895,
+    "longitude": -99.088,
+    "status": "operational",
+    "data_status": "synthetic"
+  },
+  {
+    "location_id": "LOC_TX_PEA_CLINIC",
+    "name": "SIM Medical Center - Pearsall",
+    "location_type": "hospital",
+    "node_id": "N_PEARLSALL_CLINIC",
+    "latitude": 28.882,
+    "longitude": -99.092,
+    "status": "operational",
+    "data_status": "synthetic"
+  },
+  {
+    "location_id": "LOC_TX_PEA_SHELTER",
+    "name": "SIM Shelter - Pearsall",
+    "location_type": "shelter",
+    "node_id": "N_PEARLSALL_SHELTER",
+    "latitude": 28.9,
+    "longitude": -99.08,
+    "status": "operational",
+    "data_status": "synthetic"
+  },
+  {
+    "location_id": "LOC_TX_DIL_EMS",
+    "name": "SIM EMS Base - Dilley",
+    "location_type": "ambulance_station",
+    "node_id": "N_DILLEY_EMS",
+    "latitude": 28.67,
+    "longitude": -99.17,
+    "status": "operational",
+    "data_status": "synthetic"
+  },
+  {
+    "location_id": "LOC_TX_DIL_CLINIC",
+    "name": "SIM Medical Center - Dilley",
+    "location_type": "hospital",
+    "node_id": "N_DILLEY_CLINIC",
+    "latitude": 28.672,
+    "longitude": -99.168,
+    "status": "operational",
+    "data_status": "synthetic"
+  },
+  {
+    "location_id": "LOC_TX_COT_HOSP",
+    "name": "SIM Hospital - Cotulla",
+    "location_type": "hospital",
+    "node_id": "N_COTULLA_HOSP",
+    "latitude": 28.438,
+    "longitude": -99.235,
+    "status": "operational",
+    "data_status": "synthetic"
+  },
+  {
+    "location_id": "LOC_TX_DEV_EMS",
+    "name": "SIM EMS Base - Devine",
+    "location_type": "ambulance_station",
+    "node_id": "N_DEVINE_EMS",
+    "latitude": 29.142,
+    "longitude": -98.902,
+    "status": "operational",
+    "data_status": "synthetic"
+  },
+  {
+    "location_id": "LOC_TX_LYT_HOSP",
+    "name": "SIM Hospital - Lytle",
+    "location_type": "hospital",
+    "node_id": "N_LYTLE_HOSP",
+    "latitude": 29.231,
+    "longitude": -98.798,
+    "status": "operational",
+    "data_status": "synthetic"
+  },
+  {
+    "location_id": "LOC_TX_WEST_DEPOT",
+    "name": "SIM Emergency Supply Depot - West Rural Area",
+    "location_type": "supply_depot",
+    "node_id": "N_WEST_RURAL_DEPOT",
+    "latitude": 28.85,
+    "longitude": -99.02,
+    "status": "operational",
+    "data_status": "synthetic"
+  },
+  {
+    "location_id": "LOC_TX_NORTH_SHELTER",
+    "name": "SIM Shelter - North Rural Area",
+    "location_type": "shelter",
+    "node_id": "N_NORTH_RURAL_SHELTER",
+    "latitude": 28.98,
+    "longitude": -98.9,
+    "status": "operational",
+    "data_status": "synthetic"
+  },
+  {
+    "location_id": "LOC_TX_SOUTH_SHELTER",
+    "name": "SIM Shelter - South Rural Area",
+    "location_type": "shelter",
+    "node_id": "N_SOUTH_RURAL_SHELTER",
+    "latitude": 28.76,
+    "longitude": -98.96,
+    "status": "operational",
+    "data_status": "synthetic"
+  },
+  {
+    "location_id": "ZONE_TX_EPICENTER",
+    "name": "Synthetic affected zone - USGS event tx2026waxmhq",
+    "location_type": "affected_zone",
+    "node_id": "N_EPICENTER",
+    "latitude": 28.876,
+    "longitude": -98.938,
+    "status": "operational",
+    "data_status": "synthetic_demand"
+  },
+  {
+    "location_id": "ZONE_TX_EAST_ACCESS",
+    "name": "Synthetic affected zone - East access area",
+    "location_type": "affected_zone",
+    "node_id": "N_EAST_ACCESS",
+    "latitude": 28.878,
+    "longitude": -98.925,
+    "status": "operational",
+    "data_status": "synthetic_demand"
+  },
+  {
+    "location_id": "ZONE_TX_RURAL_JCT",
+    "name": "Synthetic affected zone - Rural junction",
+    "location_type": "affected_zone",
+    "node_id": "N_RURAL_JCT",
+    "latitude": 28.884,
+    "longitude": -98.91,
+    "status": "operational",
+    "data_status": "synthetic_demand"
+  },
+  {
+    "location_id": "ZONE_TX_PEA_EAST",
+    "name": "Synthetic affected zone - Pearsall east",
+    "location_type": "affected_zone",
+    "node_id": "N_PEARLSALL_EAST",
+    "latitude": 28.89,
+    "longitude": -98.895,
+    "status": "operational",
+    "data_status": "synthetic_demand"
+  },
+  {
+    "location_id": "ZONE_TX_DILLEY",
+    "name": "Synthetic affected zone - Dilley corridor",
+    "location_type": "affected_zone",
+    "node_id": "N_DILLEY_JCT",
+    "latitude": 28.67,
+    "longitude": -99.17,
+    "status": "operational",
+    "data_status": "synthetic_demand"
+  },
+  {
+    "location_id": "ZONE_TX_NORTH_RURAL",
+    "name": "Synthetic affected zone - North rural area",
+    "location_type": "affected_zone",
+    "node_id": "N_NORTH_RURAL_SHELTER",
+    "latitude": 28.98,
+    "longitude": -98.9,
+    "status": "operational",
+    "data_status": "synthetic_demand"
+  },
+  {
+    "location_id": "ZONE_TX_SOUTH_RURAL",
+    "name": "Synthetic affected zone - South rural area",
+    "location_type": "affected_zone",
+    "node_id": "N_SOUTH_RURAL_SHELTER",
+    "latitude": 28.76,
+    "longitude": -98.96,
+    "status": "operational",
+    "data_status": "synthetic_demand"
+  }
+]

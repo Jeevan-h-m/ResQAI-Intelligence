@@ -46,6 +46,10 @@
           <i class="fa-solid fa-map-location-dot"></i>
           <span>Interactive Map</span>
         </a>
+        <a href="planner.html" class="menu-item">
+          <i class="fa-solid fa-route"></i>
+          <span>Custom Zone Planner</span>
+        </a>
         <a href="analytics.html" class="menu-item active">
           <i class="fa-solid fa-chart-line"></i>
           <span>Analytics</span>
@@ -109,8 +113,8 @@
           <div class="kpi-card">
             <div>
               <div class="kpi-label">Average Hypocenter Depth</div>
-              <div class="kpi-value" id="metric-avg-depth">19.4 km</div>
-              <div class="kpi-subtext">Shallow vs Focal Depth Distribution</div>
+              <div class="kpi-value" id="metric-avg-depth">--</div>
+              <div class="kpi-subtext">Calculated from loaded events</div>
             </div>
             <div class="kpi-icon"><i class="fa-solid fa-arrows-down-to-line"></i></div>
           </div>
@@ -118,17 +122,17 @@
           <div class="kpi-card">
             <div>
               <div class="kpi-label">Primary Telemetry Provider</div>
-              <div class="kpi-value" style="font-size: 18px; font-family: var(--font-family); font-weight: 700;">USGS / NEIC</div>
-              <div class="kpi-subtext">Global Seismographic Network</div>
+              <div class="kpi-value" id="metric-provider" style="font-size: 18px; font-family: var(--font-family); font-weight: 700;">--</div>
+              <div class="kpi-subtext">Active runtime data mode</div>
             </div>
             <div class="kpi-icon"><i class="fa-solid fa-network-wired"></i></div>
           </div>
 
           <div class="kpi-card">
             <div>
-              <div class="kpi-label">AI Agent Inference Time</div>
-              <div class="kpi-value" style="font-size: 18px; font-family: var(--font-family); font-weight: 700;">140 ms</div>
-              <div class="kpi-subtext">Multi-Agent Response Latency</div>
+              <div class="kpi-label">Agent Execution Mode</div>
+              <div class="kpi-value" id="metric-agent-mode" style="font-size: 18px; font-family: var(--font-family); font-weight: 700;">--</div>
+              <div class="kpi-subtext">Configured decision-support mode</div>
             </div>
             <div class="kpi-icon"><i class="fa-solid fa-bolt"></i></div>
           </div>

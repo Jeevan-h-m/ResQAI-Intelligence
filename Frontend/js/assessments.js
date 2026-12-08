@@ -66,8 +66,8 @@ function renderPageAssessments(assessments) {
       severityTag = '<span class="badge badge-reviewed"><i class="fa-solid fa-check"></i> Low Hazard</span>';
     }
 
-    // High confidence AI indicator
-    const confidenceScore = Math.min(99, Math.max(85, Math.floor(98 - mag * 1.5)));
+    const severityLabel = escapeHTML((ass.severity || 'unknown').toUpperCase());
+    const dataSourceLabel = escapeHTML(ass.data_source || 'Backend');
 
     return `
       <div class="assessment-card ${borderClass} expanded" style="margin-bottom: 20px;">
@@ -88,8 +88,8 @@ function renderPageAssessments(assessments) {
             </div>
           </div>
           <div style="text-align: right;">
-            <span style="font-size: 12px; color: var(--text-secondary); display: block; font-weight: 500;">AI Confidence Score</span>
-            <span class="mono" style="font-size: 1.1rem; font-weight: 700; color: var(--status-success);">${confidenceScore}%</span>
+            <span style="font-size: 12px; color: var(--text-secondary); display: block; font-weight: 500;">Severity / Source</span>
+            <span class="mono" style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary);">${severityLabel} · ${dataSourceLabel}</span>
           </div>
         </div>
 

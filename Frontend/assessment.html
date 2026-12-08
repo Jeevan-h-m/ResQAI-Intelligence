@@ -47,6 +47,10 @@
           <i class="fa-solid fa-map-location-dot"></i>
           <span>Interactive Map</span>
         </a>
+        <a href="planner.html" class="menu-item">
+          <i class="fa-solid fa-route"></i>
+          <span>Custom Zone Planner</span>
+        </a>
         <a href="analytics.html" class="menu-item">
           <i class="fa-solid fa-chart-line"></i>
           <span>Analytics</span>
@@ -111,44 +115,76 @@
             </div>
             <div class="kpi-info">
               <span class="kpi-label">Highest Hazard Severity</span>
-              <span class="kpi-val" style="color:var(--status-danger);">6.2 Mw</span>
-              <span class="kpi-sub">Critical / MMI VIII (Uttarkashi)</span>
+              <span class="kpi-val" id="kpi-max-severity" style="color:var(--status-danger);">--</span>
+              <span class="kpi-sub" id="kpi-max-place">Loading backend assessment...</span>
             </div>
           </div>
 
           <div class="kpi-card">
             <div class="kpi-icon-box kpi-icon-warning">
-              <i class="fa-solid fa-users"></i>
+              <i class="fa-solid fa-circle-nodes"></i>
             </div>
             <div class="kpi-info">
-              <span class="kpi-label">Population Exposed</span>
-              <span class="kpi-val">~142,000</span>
-              <span class="kpi-sub">Within 45 km High-Shake Buffer</span>
+              <span class="kpi-label">Heuristic Impact Radius</span>
+              <span class="kpi-val" id="kpi-impact-radius">--</span>
+              <span class="kpi-sub" id="kpi-data-source">From scenario builder</span>
             </div>
           </div>
 
           <div class="kpi-card">
             <div class="kpi-icon-box kpi-icon-info">
-              <i class="fa-solid fa-mountain"></i>
+              <i class="fa-solid fa-location-crosshairs"></i>
             </div>
             <div class="kpi-info">
-              <span class="kpi-label">Secondary Terrain Risk</span>
-              <span class="kpi-val" style="color:var(--status-warning);">High Landslide</span>
-              <span class="kpi-sub">NH-108 Gangotri Highway Alert</span>
+              <span class="kpi-label">Affected Zones</span>
+              <span class="kpi-val" id="kpi-affected-zones" style="color:var(--status-warning);">--</span>
+              <span class="kpi-sub">Digital Twin &amp; Scenario</span>
             </div>
           </div>
 
           <div class="kpi-card">
             <div class="kpi-icon-box kpi-icon-success">
-              <i class="fa-solid fa-truck-fast"></i>
+              <i class="fa-solid fa-user-shield"></i>
             </div>
             <div class="kpi-info">
-              <span class="kpi-label">USAR Dispatch Readiness</span>
-              <span class="kpi-val" style="color:var(--status-success);">Phase 1 Active</span>
-              <span class="kpi-sub">15th NDRF Battalion Mobilized</span>
+              <span class="kpi-label">Human Approval Status</span>
+              <span class="kpi-val" id="kpi-approval-status" style="color:var(--status-success);">Not run</span>
+              <span class="kpi-sub" id="kpi-approval-sub">Decision-support only</span>
             </div>
           </div>
 
+        </div>
+
+        <!-- Agentic AI Decision-Support & Human Approval Panel -->
+        <div class="card" id="agent-workflow-card" style="margin-bottom: 20px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
+            <div>
+              <h3 style="font-size:15px; font-weight:700; color:var(--text-primary); margin:0;">
+                <i class="fa-solid fa-robot" style="color:var(--primary-blue);"></i> Agentic AI Decision-Support &amp; Human Approval Gate
+              </h3>
+              <p style="font-size:12px; color:var(--text-secondary); margin:4px 0 0 0;">
+                Executes GIS routing &amp; OR-Tools optimization via tool calls. Recommendations remain advisory until approved.
+              </p>
+              <p style="font-size:11.5px; color:var(--text-secondary); margin:6px 0 0 0;">
+                <strong>Provenance:</strong> Real earthquake measurements (USGS) · OSM geographic data (roads &amp; facilities) · Rule-based impact estimates · Assumed resource inventory · Simulated road closures
+              </p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-run-agent">
+              <i class="fa-solid fa-play"></i> Run Agentic Workflow
+            </button>
+          </div>
+          <div id="agent-recommendation-output" style="font-size:13px; color:var(--text-secondary); padding:10px; background:var(--bg-page); border-radius:6px; border:1px solid var(--border-color);">
+            Agent status: <strong>Not run</strong>. Click "Run Agentic Workflow" to generate a GIS + OR-Tools recommendation.
+          </div>
+          <div id="agent-approval-controls" style="display:none; margin-top:12px; gap:10px; align-items:center; flex-wrap:wrap;">
+            <input type="text" id="approval-comments" class="search-input" placeholder="Operator review comments (optional)" style="flex:1; min-width:200px; padding:7px 10px; border:1px solid var(--border-color); border-radius:6px; background:var(--bg-page);">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-approve-rec" style="background:var(--status-success);">
+              <i class="fa-solid fa-check"></i> Approve Recommendation
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-reject-rec" style="color:var(--status-danger); border-color:var(--status-danger);">
+              <i class="fa-solid fa-xmark"></i> Reject
+            </button>
+          </div>
         </div>
 
         <!-- Incident Response Timeline Playbook -->

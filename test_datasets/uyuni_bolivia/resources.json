@@ -1,0 +1,54 @@
+{
+  "resources": [
+    {
+      "resource_id": "RES_BO_AMB_01",
+      "resource_type": "ambulance",
+      "quantity": 2,
+      "status": "available",
+      "location_id": "LOC_BO_UYU_EMS",
+      "capacity": 2,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "resource_id": "RES_BO_AMB_02",
+      "resource_type": "ambulance",
+      "quantity": 1,
+      "status": "available",
+      "location_id": "LOC_BO_UYU_MED",
+      "capacity": 2,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "resource_id": "RES_BO_RESCUE_01",
+      "resource_type": "rescue_team",
+      "quantity": 2,
+      "status": "available",
+      "location_id": "LOC_BO_UYU_RESCUE",
+      "capacity": 8,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "resource_id": "RES_BO_MED_01",
+      "resource_type": "medical_team",
+      "quantity": 2,
+      "status": "available",
+      "location_id": "LOC_BO_UYU_HOSP",
+      "capacity": 10,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    },
+    {
+      "resource_id": "RES_BO_SUPPLY_01",
+      "resource_type": "relief_supplies",
+      "quantity": 5,
+      "status": "available",
+      "location_id": "LOC_BO_UYU_SUPPLY",
+      "capacity": 100,
+      "data_source": "synthetic_test_data",
+      "is_synthetic": true
+    }
+  ]
+}
